@@ -13,9 +13,8 @@ try {
   const track = document.getElementById('homepage-banners');
   const heroSection = document.getElementById('homepage-hero');
 
-  if (heroSection) heroSection.hidden = !banners.length;
-
   if (banners.length && track) {
+    const fragment = document.createDocumentFragment();
     banners.forEach((item, index) => {
       const slide = node(item.link ? 'a' : 'div', 'slide');
       if (item.link) slide.href = item.link;
@@ -29,8 +28,10 @@ try {
         caption.append(node('h2', '', item.title));
         slide.append(caption);
       }
-      track.append(slide);
+      fragment.append(slide);
     });
+    track.replaceChildren(fragment);
+    if (heroSection) heroSection.hidden = false;
 
     // Clean out any controls container if it exists
     const controls = document.getElementById('homepage-controls');
@@ -46,16 +47,20 @@ try {
       if (!prefersReduced) {
         setInterval(() => {
           activeIndex = (activeIndex + 1) % 3;
-          const slides = track.children;
-          if (slides[activeIndex]) {
+          requestAnimationFrame(() => {
+            const slide = track.children[activeIndex];
+            if (!slide) return;
+            const left = slide.offsetLeft;
             track.scrollTo({
-              left: slides[activeIndex].offsetLeft,
+              left,
               behavior: 'smooth'
             });
-          }
+          });
         }, 5000);
       }
     }
+  } else if (heroSection) {
+    heroSection.hidden = true;
   }
 
   const highlight = (content || []).find(item => item.slot === 'highlight');

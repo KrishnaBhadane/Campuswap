@@ -1,6 +1,10 @@
-import { openSupportDialog } from './support.js';
 import { logout as logoutUser } from './auth.js';
 import { textRoll } from './textRoll.js';
+
+async function openSupport() {
+  const { openSupportDialog } = await import('./support.js');
+  openSupportDialog();
+}
 
 export function renderHeader(user) {
   const header = document.querySelector('.header');
@@ -9,8 +13,8 @@ export function renderHeader(user) {
   const identity = JSON.stringify([user.id, user.name, user.college, user.role]);
   if (header.dataset.user === identity) return;
   header.dataset.user = identity;
-  const brand = document.createElement('a'); brand.className = 'brand';
-  brand.innerHTML = '<img src="/assets/logo.png" alt="" class="logo"><span class="logo-name">Campu<span class="highlight-s">s</span>wap</span>';
+  const brand = document.createElement('a'); brand.className = 'brand'; brand.href = '/index.html';
+  brand.innerHTML = '<img src="/assets/logo.png" alt="" class="logo" width="502" height="486"><span class="logo-name">Campu<span class="highlight-s">s</span>wap</span>';
   const badgeId = 'header-campus';
   function link(label, path, className = '') {
     const anchor = document.createElement('a'); anchor.href = path; anchor.className = className;
@@ -50,18 +54,17 @@ export function renderHeader(user) {
   accountButton.onclick = () => { const open = account.classList.toggle('is-open'); accountButton.setAttribute('aria-expanded', String(open)); };
   header.onkeydown = event => {
     if (event.key !== 'Escape') return;
-    if (account.classList.contains('is-open')) { closeAccount(); accountButton.focus(); }
-    else if (nav.classList.contains('is-open')) { closeMenu(); toggle.focus(); }
+    if (account.classList.contains('is-open')) { closeAccount(); requestAnimationFrame(() => accountButton.focus()); }
+    else if (nav.classList.contains('is-open')) { closeMenu(); requestAnimationFrame(() => toggle.focus()); }
   };
   header.onfocusout = event => { if (!header.contains(event.relatedTarget)) { closeMenu(); } else if (!account.contains(event.relatedTarget)) closeAccount(); };
   nav.onclick = event => { if (event.target.closest('a')) closeMenu(); };
-  if (brand) brand.href = '/index.html';
-  header.replaceChildren(...(brand ? [brand] : []), search, link('Sell', '/sell.html', 'mobile-sell-btn'), toggle, nav);
+  header.replaceChildren(brand, search, link('Sell', '/sell.html', 'mobile-sell-btn'), toggle, nav);
   document.addEventListener('click', event => { if (!header.contains(event.target)) closeMenu(); }, { signal: resetHeaderEvents(header) });
-  if (user.role === 'student' && new URLSearchParams(location.search).get('contact') === 'admin') openSupportDialog();
+  if (user.role === 'student' && new URLSearchParams(location.search).get('contact') === 'admin') openSupport();
   if (user.role === 'student' && !window.__supportListenerAttached) {
     window.__supportListenerAttached = true;
-    document.addEventListener('click', event => { if (event.target.closest('.contact-support-link')) { event.preventDefault(); openSupportDialog(); } });
+    document.addEventListener('click', event => { if (event.target.closest('.contact-support-link')) { event.preventDefault(); openSupport(); } });
   }
 }
 

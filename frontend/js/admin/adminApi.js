@@ -12,11 +12,12 @@ export async function api(path, options = {}, image = false) {
   if (!response.ok) throw new Error((await response.json()).message || 'Image could not load');
   return response.blob();
 }
-export function button(text, action) {
+export function button(text, action, ariaLabel) {
   const node = element('button', text);
   if (/^(Reject|Delete|Block|Hide|Disable)\b/.test(text)) node.className = 'danger';
   else if (/^(Approve|Accept|Save|Submit)\b/.test(text)) node.className = 'primary';
   node.type = 'button';
+  if (ariaLabel) node.setAttribute('aria-label', ariaLabel);
   node.onclick = async () => {
     node.disabled = true;
     try { await action(); } catch (error) { $('message').textContent = error.message; }

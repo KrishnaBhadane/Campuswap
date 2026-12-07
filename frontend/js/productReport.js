@@ -54,7 +54,7 @@ try {
       $('report-reason').value = '';
       $('report-error').textContent = '';
       $('report-dialog').showModal();
-      $('report-category').focus();
+      requestAnimationFrame(() => $('report-category').focus());
     }
 
     if (listingReportBtn) listingReportBtn.onclick = () => openDialog('listing');

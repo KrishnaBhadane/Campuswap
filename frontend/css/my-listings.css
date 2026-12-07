@@ -77,12 +77,6 @@
   color: #64748b;
 }
 
-.listing-price {
-  font-size: 15px;
-  font-weight: 700;
-  color: #0f172a;
-}
-
 .status-badge {
   display: inline-block;
   padding: 3px 8px;
@@ -105,13 +99,15 @@
 
 .listing-actions {
   display: flex;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
   align-items: center;
 }
 
 .btn-action {
-  padding: 7px 12px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 10px 14px;
   font-size: 13px;
   font-weight: 600;
   border-radius: 6px;
@@ -206,6 +202,11 @@
 }
 
 .btn-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 48px;
   background: transparent;
   border: none;
   font-size: 20px;

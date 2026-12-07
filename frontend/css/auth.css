@@ -29,6 +29,7 @@ body {
 
 .logo {
   height: 45px;
+  width: auto;
   margin-bottom: 15px;
 }
 
@@ -60,7 +61,7 @@ body {
   padding: 4px;
   border-radius: 8px;
   margin-bottom: 22px;
-  gap: 4px;
+  gap: 8px;
   border: 1px solid #e2e8f0;
 }
 
@@ -68,6 +69,8 @@ body {
   flex: 1;
   border: none;
   background: transparent;
+  min-width: 48px;
+  min-height: 48px;
   padding: 10px 14px;
   font-size: 14px;
   font-weight: 600;
@@ -129,7 +132,8 @@ form {
 .box input,
 .box select {
   width: 100%;
-  padding: 8px 12px;
+  min-height: 48px;
+  padding: 10px 12px;
   border: 1px solid #dce1e6;
   border-radius: 6px;
   font-size: 14px;
@@ -152,6 +156,8 @@ form {
 .btn {
   background-color: #f9be06;
   color: #17202c;
+  min-width: 48px;
+  min-height: 48px;
   padding: 12px;
   border: none;
   border-radius: 6px;
@@ -173,13 +179,23 @@ form {
 }
 
 .switch a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 6px;
   color: #725700;
   text-decoration: none;
   font-weight: bold;
 }
 
 .home-link {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 8px 12px;
   margin-top: 12px;
   font-size: 13px;
   color: #777;
@@ -193,6 +209,5 @@ form {
 
 .otp-intro { margin-bottom: 18px; overflow-wrap: anywhere; line-height: 1.5; }
 #email-otp { text-align: center; letter-spacing: 6px; font-size: 22px; }
-.otp-resend { margin-top: 16px; padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; background: #fff; cursor: pointer; }
-.otp-back { display: block; margin-inline: auto; border: 0; background: none; cursor: pointer; }
-button:disabled { opacity: .6; cursor: not-allowed; }
+.otp-resend { margin-top: 16px; min-width: 48px; min-height: 48px; padding: 10px 16px; border: 1px solid #ddd; border-radius: 6px; background: #fff; cursor: pointer; }
+.otp-back { display: inline-flex; margin-inline: auto; border: 0; background: none; cursor: pointer; }

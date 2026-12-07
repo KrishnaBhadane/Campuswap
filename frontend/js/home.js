@@ -13,9 +13,11 @@ async function load() {
   if (params.get('q')) query.set('q', params.get('q'));
   track.replaceChildren(element('p', 'Loading listings…')); document.getElementById('previous-listings').disabled = document.getElementById('next-listings').disabled = true;
   try {
-    const data = await api('/api/listings?' + query); track.replaceChildren();
-    data.listings.forEach(item => track.append(listingCard(item, saved.has(item._id))));
-    if (!data.listings.length) track.append(element('p', 'No listings match your campus and filters.'));
+    const data = await api('/api/listings?' + query);
+    const fragment = document.createDocumentFragment();
+    data.listings.forEach(item => fragment.append(listingCard(item, saved.has(item._id))));
+    if (!data.listings.length) fragment.append(element('p', 'No listings match your campus and filters.'));
+    track.replaceChildren(fragment);
     hasMore = page < data.pagination.pages;
   } catch (error) { track.replaceChildren(element('p', error.message)); hasMore = false; }
   category.disabled = false;
@@ -29,7 +31,9 @@ document.getElementById('next-listings').onclick = () => { page++; load(); };
 await load();
 try {
   const books = await api('/api/listings?category=books&limit=4');
-  const container = document.querySelector('.material-track'); container.replaceChildren();
-  books.listings.forEach(item => container.append(listingCard(item, saved.has(item._id))));
-  if (!books.listings.length) container.append(element('p', 'No books listed in your campus yet.'));
+  const container = document.querySelector('.material-track');
+  const fragment = document.createDocumentFragment();
+  books.listings.forEach(item => fragment.append(listingCard(item, saved.has(item._id))));
+  if (!books.listings.length) fragment.append(element('p', 'No books listed in your campus yet.'));
+  container.replaceChildren(fragment);
 } catch (error) { document.querySelector('.material-track').textContent = error.message; }

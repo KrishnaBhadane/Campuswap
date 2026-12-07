@@ -15,7 +15,7 @@ await requireUser();
         actionAlert.className = 'sell-alert ' + type;
         actionAlert.textContent = msg;
         actionAlert.style.display = 'block';
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
       }
 
       function showCampusSubtitle(user) {
@@ -60,7 +60,7 @@ await requireUser();
           return;
         }
 
-        listContainer.replaceChildren();
+        const fragment = document.createDocumentFragment();
         const element = (tag, text, className) => {
           const node = document.createElement(tag); node.textContent = text;
           if (className) node.className = className;
@@ -71,7 +71,6 @@ await requireUser();
           section.append(element('h2', label));
           const group = items.filter(item => item.status === status);
           if (!group.length) section.append(element('p', 'No ' + label.toLowerCase() + '.'));
-          listContainer.append(section);
           for (const item of group) {
             const card = element('div', '', 'listing-card'); card.id = 'card-' + item._id;
             if (item.images?.[0]) { const image = element('img', '', 'listing-thumb'); image.src = item.images[0].url; image.loading = 'lazy'; image.alt = item.title; card.append(image); }
@@ -79,12 +78,14 @@ await requireUser();
             const badgeText = item.status === 'sold' ? 'SOLD' : item.status.toUpperCase();
             details.append(element('h3', item.title, 'listing-title'), element('p', `₹${(item.pricePaise / 100).toLocaleString('en-IN')} · ${item.condition} · ${item.handoverLocation}`, 'listing-meta'), element('span', badgeText, 'status-badge status-' + item.status));
             const actions = element('div', '', 'listing-actions');
-            const edit = element('button', 'Edit', 'btn-action btn-edit'); edit.type = 'button'; edit.disabled = item.status !== 'available'; edit.onclick = () => openEditModal(item._id);
-            const markSold = element('button', 'Mark Sold', 'btn-action btn-sold'); markSold.type = 'button'; markSold.disabled = item.status !== 'available'; markSold.onclick = () => markItemSold(item._id);
-            const remove = element('button', 'Delete', 'btn-action btn-delete'); remove.type = 'button'; remove.disabled = item.status !== 'available'; remove.onclick = () => deleteItem(item._id);
+            const edit = element('button', 'Edit', 'btn-action btn-edit'); edit.type = 'button'; edit.disabled = item.status !== 'available'; edit.setAttribute('aria-label', `Edit ${item.title}`); edit.onclick = () => openEditModal(item._id);
+            const markSold = element('button', 'Mark Sold', 'btn-action btn-sold'); markSold.type = 'button'; markSold.disabled = item.status !== 'available'; markSold.setAttribute('aria-label', `Mark ${item.title} as sold`); markSold.onclick = () => markItemSold(item._id);
+            const remove = element('button', 'Delete', 'btn-action btn-delete'); remove.type = 'button'; remove.disabled = item.status !== 'available'; remove.setAttribute('aria-label', `Delete ${item.title}`); remove.onclick = () => deleteItem(item._id);
             actions.append(edit, markSold, remove); card.append(details, actions); section.append(card);
           }
+          fragment.append(section);
         }
+        listContainer.replaceChildren(fragment);
       }
 
       async function markItemSold(id) {

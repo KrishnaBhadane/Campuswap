@@ -52,9 +52,9 @@ export async function renderReports(container, { query, status, onFilter, reload
         }));
       }
       showDetail(isSupport ? 'Support request details' : 'Report details', nodes);
-    });
+    }, `View ${targetLabel}`);
     const actions = element('div', undefined, 'actions'); actions.append(view);
-    if (report.status === 'open') actions.append(button('Resolve', () => review('resolved')), button('Dismiss', () => review('dismissed')));
+    if (report.status === 'open') actions.append(button('Resolve', () => review('resolved'), `Resolve ${targetLabel}`), button('Dismiss', () => review('dismissed'), `Dismiss ${targetLabel}`));
     return [typeLabel, targetLabel, report.reporterId?.name || 'Unavailable', report.campusCode, report.reason.length > 160 ? report.reason.slice(0, 160) + '…' : report.reason, (report.details || '').slice(0, 120), report.status, new Date(report.createdAt).toLocaleDateString(), actions];
   });
   container.append(table(['Type', 'Target', 'Reporter', 'Campus', 'Reason', 'Details', 'Status', 'Date', 'Actions'], rows));

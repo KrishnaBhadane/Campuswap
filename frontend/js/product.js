@@ -126,6 +126,7 @@ const currentUser = await requireUser();
 
             function setFavUI(saved) {
                 if (!favBtn) return;
+                favBtn.setAttribute('aria-pressed', String(saved));
                 if (saved) {
                     favBtn.classList.add('active');
                     if (favLabel) favLabel.textContent = 'Saved';

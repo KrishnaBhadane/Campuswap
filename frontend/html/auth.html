@@ -5,15 +5,35 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Login - Campuswap</title>
   <link rel="icon" href="/assets/favicon.png" type="image/png">
-  <link rel="stylesheet" href="/css/auth.css">
-  <link rel="stylesheet" href="/css/global.css">
+  <style>
+    :root { --bg:#fff; --text:#17202c; --border:#dce1e6; --primary:#f9be06; --danger:#a92121; }
+    * { margin:0; padding:0; box-sizing:border-box; font-family:Arial,sans-serif; }
+    [hidden] { display:none !important; }
+    body { background:#f4f6f9; color:var(--text); min-height:100vh; display:flex; justify-content:center; align-items:center; padding:20px; line-height:1.5; }
+    .auth-card { background:#fff; width:100%; max-width:420px; padding:30px; border-radius:6px; border:1px solid #dce1e6; text-align:center; }
+    .logo { height:45px; width:auto; margin-bottom:15px; }
+    .auth-alert { display:none; }
+    .auth-tabs { display:flex; background:#f1f5f9; padding:4px; border-radius:8px; margin-bottom:22px; gap:4px; border:1px solid #e2e8f0; }
+    .auth-tab-btn { flex:1; border:none; background:transparent; min-height:48px; padding:10px 14px; font-size:14px; font-weight:600; color:#64748b; border-radius:6px; cursor:pointer; }
+    .auth-tab-btn.active { background:#f9be06; color:#17202c; }
+    .auth-section { display:none; }
+    .auth-section.active { display:block; }
+    h2 { margin-bottom:20px; color:#333; font-weight:600; }
+    form { display:flex; flex-direction:column; gap:15px; text-align:left; }
+    .box label { display:block; font-size:13px; font-weight:700; color:#555; margin-bottom:5px; }
+    .box input, .box select { width:100%; min-height:48px; padding:8px 12px; border:1px solid #dce1e6; border-radius:6px; font-size:14px; background:#fff; color:#17202c; }
+    .btn { min-height:48px; background:#f9be06; color:#17202c; padding:12px; border:1px solid #d6a400; border-radius:6px; font-size:16px; font-weight:700; cursor:pointer; }
+  </style>
+  <link rel="stylesheet" href="/css/auth.css" media="print" data-defer-style>
+  <link rel="stylesheet" href="/css/global.css" media="print" data-defer-style>
+  <script defer src="/js/defer-styles.js"></script>
 </head>
 <body>
 
   <!-- Main Unified Auth Card -->
   <div class="auth-card">
     <a href="/index.html">
-      <img src="/assets/logo.png" alt="Campuswap Logo" class="logo">
+      <img src="/assets/logo.png" alt="Campuswap Logo" class="logo" width="502" height="486" fetchpriority="high">
     </a>
 
     <!-- Status Alert Banner -->

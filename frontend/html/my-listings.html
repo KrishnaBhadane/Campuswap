@@ -5,14 +5,25 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>My Listings - Campuswap</title>
   <link rel="icon" href="/assets/favicon.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://res.cloudinary.com">
+  <style>
+    :root { --bg:#fff; --surface:#f8fafb; --text:#17202c; --muted:#586474; --border:#dce1e6; --primary:#f9be06; --danger:#a92121; --space-4:16px; --content-width:1050px; }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { margin:0; color:var(--text); font-family:Arial,sans-serif; line-height:1.5; }
+    html.auth-checking body { visibility:hidden; }
+    [hidden] { display:none !important; }
+    .header { min-height:74px; background:#fff; border-bottom:1px solid #e7e9ed; padding:16px 3%; }
+  </style>
   <link rel="stylesheet" href="/css/header.css">
   <link rel="stylesheet" href="/css/logo_name.css">
   <link rel="stylesheet" href="/css/sell.css">
   <link rel="stylesheet" href="/css/my-listings.css">
-  <link rel="stylesheet" href="/css/footer.css">
-  
-  
   <link rel="stylesheet" href="/css/global.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lobster+Two:wght@700&display=swap" media="print" data-defer-style>
+  <link rel="stylesheet" href="/css/footer.css" media="print" data-defer-style>
+  <script defer src="/js/defer-styles.js"></script>
 </head>
 <body>
 
@@ -44,7 +55,7 @@
     <div class="modal-card">
       <div class="modal-header">
         <h2 class="modal-title">Edit Listing</h2>
-        <button type="button" class="btn-close" id="btn-close-modal">&times;</button>
+        <button type="button" class="btn-close" id="btn-close-modal" aria-label="Close edit listing modal">&times;</button>
       </div>
 
       <div id="modal-alert" class="sell-alert" role="alert"></div>

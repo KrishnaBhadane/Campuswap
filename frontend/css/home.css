@@ -45,7 +45,8 @@
 }
 
 #category-filter {
-  padding: 6px 10px;
+  min-height: 48px;
+  padding: 8px 12px;
   border: 1px solid #cbd5e1;
   border-radius: 6px;
   background: #ffffff;
@@ -64,7 +65,7 @@
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   margin-top: 20px;
 }
 
@@ -72,8 +73,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  min-height: 48px;
   padding: 0;
   border: 1px solid #cbd5e1;
   border-radius: 6px;

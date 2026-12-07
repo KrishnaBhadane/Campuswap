@@ -61,7 +61,10 @@ const frontendCandidates = [
 ];
 const frontendPath = frontendCandidates.find(p => existsSync(p)) || frontendCandidates[0];
 const htmlPath = path.join(frontendPath, 'html');
-app.get('/favicon.ico', (req, res) => res.sendFile(path.join(frontendPath, 'assets/favicon.png')));
+app.get('/favicon.ico', (req, res) => {
+  res.set('Cache-Control', 'public, max-age=31536000');
+  return res.sendFile(path.join(frontendPath, 'assets/favicon.png'));
+});
 app.get(['/Auth/user.html', '/user.html', '/auth/index.html', '/login'], (req, res) => res.redirect(302, '/auth.html' + (req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '')));
 app.get(['/admin/index.html', '/admin'], (req, res) => res.redirect(302, '/admin.html' + (req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '')));
 app.use((req, res, next) => {
@@ -69,7 +72,10 @@ app.use((req, res, next) => {
   next();
 });
 
-app.get('/', (req, res) => res.sendFile(path.join(htmlPath, 'index.html')));
+app.get('/', (req, res) => {
+  res.set('Cache-Control', 'no-cache');
+  return res.sendFile(path.join(htmlPath, 'index.html'));
+});
 
 // Serve HTML with no-cache so browsers always get fresh documents
 app.use(express.static(htmlPath, {
@@ -81,12 +87,12 @@ app.use(express.static(htmlPath, {
   }
 }));
 
-// Serve static assets with moderate cache
+// Serve static assets with a 1-year cache lifetime
 app.use(express.static(frontendPath, {
   index: false,
   setHeaders: (res, filePath) => {
-    if (/\.(css|js|webp|png|jpg|jpeg|svg|woff2?)$/i.test(filePath)) {
-      res.set('Cache-Control', 'public, max-age=86400');
+    if (/\.(css|js|webp|png|jpg|jpeg|svg|ico|avif|woff2?)$/i.test(filePath)) {
+      res.set('Cache-Control', 'public, max-age=31536000');
     }
   }
 }));

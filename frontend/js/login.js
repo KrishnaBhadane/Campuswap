@@ -52,7 +52,7 @@ function showOtp(data) {
   setMode('otp');
   $('otp-email').textContent = data.maskedEmail;
   $('email-otp').value = '';
-  $('email-otp').focus();
+  requestAnimationFrame(() => $('email-otp').focus());
   if (data.otpSent) resendCooldown();
   showAlert(data.message || 'Enter your verification code or request a new one.', data.otpSent ? 'success' : 'error');
 }

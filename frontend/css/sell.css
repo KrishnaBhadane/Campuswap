@@ -65,6 +65,7 @@ body {
 .form-group select,
 .form-group textarea {
   width: 100%;
+  min-height: 48px;
   padding: 10px 14px;
   border: 1px solid #d1d5db;
   border-radius: 8px;
@@ -152,6 +153,7 @@ body {
 .btn-post {
   margin-top: 8px;
   width: 100%;
+  min-height: 48px;
   background-color: #f9be06;
   color: #000000;
   border: none;
@@ -165,15 +167,6 @@ body {
 
 .btn-post:hover {
   opacity: 0.9;
-}
-
-/* Simple Footer */
-.sell-footer {
-  text-align: center;
-  padding: 20px 16px;
-  font-size: 12px;
-  color: #9ca3af;
-  border-top: 1px solid #e5e7eb;
 }
 
 /* Desktop View (min-width: 768px) */

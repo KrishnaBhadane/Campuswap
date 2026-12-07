@@ -111,7 +111,7 @@
   .material-track,
   .favorites-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
+    gap: 8px;
   }
 
   .product-card {
@@ -150,11 +150,12 @@
   }
 
   .card-fav-btn {
-    margin-top: 6px;
-    padding: 4px 6px;
-    font-size: 11px;
+    margin-top: 8px;
+    padding: 8px 6px;
+    font-size: 12px;
     font-weight: 600;
-    min-height: 26px;
+    min-width: 48px;
+    min-height: 48px;
     border-radius: 4px;
   }
 }

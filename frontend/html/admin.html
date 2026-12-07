@@ -6,25 +6,37 @@
   <meta name="referrer" content="no-referrer">
   <title>Admin - CampusSwap</title>
   <link rel="icon" href="/assets/favicon.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://res.cloudinary.com">
+  <style>
+    :root { --bg:#fff; --surface:#f8fafb; --text:#17202c; --muted:#586474; --border:#dce1e6; --primary:#f9be06; --danger:#a92121; --content-width:1050px; }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { margin:0; color:var(--text); font-family:Arial,sans-serif; line-height:1.5; }
+    [hidden] { display:none !important; }
+    .header { min-height:74px; background:#fff; border-bottom:1px solid #e7e9ed; padding:16px 3%; }
+  </style>
   <link rel="stylesheet" href="/css/header.css">
   <link rel="stylesheet" href="/css/logo_name.css">
   <link rel="stylesheet" href="/css/admin.css">
-  <script type="module" src="/js/admin/admin.js"></script>
   <link rel="stylesheet" href="/css/global.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lobster+Two:wght@700&display=swap" media="print" data-defer-style>
+  <script defer src="/js/defer-styles.js"></script>
 </head>
 <body>
-  <header class="header"><a class="brand" href="/admin.html"><img class="logo" src="/assets/logo.png" alt=""><span class="logo-name">Campuswap</span></a><span>Admin Panel</span></header>
+  <header class="header"><a class="brand" href="/admin.html"><img class="logo" src="/assets/logo.png" alt="" width="502" height="486"><span class="logo-name">Campuswap</span></a><span>Admin Panel</span></header>
   <p id="message" role="status" aria-live="polite">Checking admin access…</p>
   <main id="dashboard" hidden>
     <div class="section-heading"><h1>Admin Panel</h1><label>Campus <select id="campus"><option value="">All Campuses</option></select></label></div>
     <nav id="admin-nav" aria-label="Admin sections">
-      <button data-section="dashboard" aria-current="page">Dashboard</button><button data-section="students">Students</button>
-      <button data-section="listings">Listings</button><button data-section="reports">Reports</button>
-      <button data-section="homepage">Homepage</button><button data-section="campuses">Campuses</button><button id="logout">Logout</button>
+      <button type="button" data-section="dashboard" aria-current="page">Dashboard</button><button type="button" data-section="students">Students</button>
+      <button type="button" data-section="listings">Listings</button><button type="button" data-section="reports">Reports</button>
+      <button type="button" data-section="homepage">Homepage</button><button type="button" data-section="campuses">Campuses</button><button type="button" id="logout">Logout</button>
     </nav>
     <section id="content" aria-live="polite"></section>
-    <nav id="pagination" class="pagination" aria-label="Pages" hidden><button id="previous">Previous</button><span id="page-label"></span><button id="next">Next</button></nav>
+    <nav id="pagination" class="pagination" aria-label="Pages" hidden><button type="button" id="previous">Previous</button><span id="page-label"></span><button type="button" id="next">Next</button></nav>
   </main>
-  <dialog id="detail"><div class="section-heading"><h2 id="detail-title"></h2><button id="close-detail">Close</button></div><div id="detail-body"></div></dialog>
+  <dialog id="detail"><div class="section-heading"><h2 id="detail-title"></h2><button id="close-detail" type="button" aria-label="Close details dialog">Close</button></div><div id="detail-body"></div></dialog>
+  <script type="module" src="/js/admin/admin.js"></script>
 </body>
 </html>

@@ -1,7 +1,5 @@
 import { getUser, logout } from '../auth.js';
-import { renderReports } from './adminReports.js';
 import { $, api, element, button, table } from './adminApi.js';
-import { renderCampuses, renderHomepage } from './adminContent.js';
 
 let campuses = [], section = 'dashboard', page = 1, generation = 0, imageUrl, reportStatus = 'open';
 const money = paise => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(paise / 100);
@@ -43,19 +41,20 @@ function studentRows(users, query) {
         if (imageUrl) URL.revokeObjectURL(imageUrl);
         imageUrl = URL.createObjectURL(blob); const img = element('img'); img.src = imageUrl; img.alt = 'Private college ID'; img.className = 'private-id';
         $('detail-body').querySelector('img')?.remove(); $('detail-body').append(img);
-      }));
+      }, `View college ID for ${user.name}`));
       else nodes.push(element('p', 'No college ID submitted.'));
       showDetail('Student', nodes);
-    });
+    }, `View ${user.name}`);
     const controls = [view];
-    if (user.hasCollegeId && user.verificationStatus === 'pending') controls.push(button('Approve', () => review('verified')), button('Reject', () => review('rejected')));
-    controls.push(button(user.status === 'blocked' ? 'Unblock' : 'Block', () => change(`/api/admin/users/${user._id}/status${query}`, { status: user.status === 'blocked' ? 'active' : 'blocked' })));
+    if (user.hasCollegeId && user.verificationStatus === 'pending') controls.push(button('Approve', () => review('verified'), `Approve ${user.name}`), button('Reject', () => review('rejected'), `Reject ${user.name}`));
+    const blockLabel = user.status === 'blocked' ? 'Unblock' : 'Block';
+    controls.push(button(blockLabel, () => change(`/api/admin/users/${user._id}/status${query}`, { status: user.status === 'blocked' ? 'active' : 'blocked' }), `${blockLabel} ${user.name}`));
     controls.push(button('Delete', async () => {
       if (confirm(`Permanently remove student "${user.name}" (${user.email})?`)) {
         await api(`/api/admin/users/${user._id}${query}`, { method: 'DELETE' });
         await load();
       }
-    }));
+    }, `Delete ${user.name}`));
     return [user.name, user.email, campusName(user), user.campusCode, user.department, user.year, user.emailVerified ? 'Verified' : 'Pending', user.verificationStatus, user.status, actions(...controls)];
   });
 }
@@ -67,10 +66,11 @@ function listingRows(listings, query) {
       const nodes = [element('p', listing.description || 'No description'), element('p', `${money(listing.pricePaise)} · ${listing.status}`)];
       for (const image of listing.images) { const photo = element('img'); photo.src = image.url; photo.alt = listing.title; photo.className = 'preview-image'; nodes.push(photo); }
       showDetail(listing.title, nodes);
-    });
+    }, `View ${listing.title}`);
     const hidden = listing.moderationStatus === 'hidden';
+    const modLabel = hidden ? 'Restore' : 'Hide';
     return [img, listing.title, listing.sellerId?.name || 'Unavailable', campusName(listing), listing.campusCode, money(listing.pricePaise), `${listing.status} / ${listing.moderationStatus}`,
-      actions(view, button(hidden ? 'Restore' : 'Hide', () => change(`/api/admin/listings/${listing._id}${query}`, { moderationStatus: hidden ? 'visible' : 'hidden' })))];
+      actions(view, button(modLabel, () => change(`/api/admin/listings/${listing._id}${query}`, { moderationStatus: hidden ? 'visible' : 'hidden' }), `${modLabel} ${listing.title}`))];
   });
 }
 
@@ -81,7 +81,7 @@ async function renderDashboard(container, query) {
   }
   container.append(cards);
   for (const [label, target, records] of [['Recent Students', 'students', data.recentStudents], ['Recent Listings', 'listings', data.recentListings], ['Recent Reports', 'reports', data.recentReports]]) {
-    const panel = element('section', undefined, 'panel'), heading = element('div', undefined, 'section-heading'); heading.append(element('h2', label), button('View All', () => navigate(target))); panel.append(heading);
+    const panel = element('section', undefined, 'panel'), heading = element('div', undefined, 'section-heading'); heading.append(element('h2', label), button('View All', () => navigate(target), `View all ${label.toLowerCase()}`)); panel.append(heading);
     panel.append(table(['Name / Reason', 'Campus', 'Date'], records.map(item => [item.name || item.title || item.reason, campusName(item), new Date(item.createdAt).toLocaleDateString()])));
     container.append(panel);
   }
@@ -103,10 +103,17 @@ async function load() {
       content.append(element('h2', 'Listings'), table(['Image', 'Product', 'Seller', 'Campus', 'Campus Code', 'Price', 'Status', 'Actions'], listingRows(data.listings, query)));
     }
     if (target === 'reports') {
+      const { renderReports } = await import('./adminReports.js');
       pagination = await renderReports(content, { query, status: reportStatus, onFilter: value => { reportStatus = value; page = 1; load(); }, reload: load, showDetail });
     }
-    if (target === 'campuses') renderCampuses(content, campuses, async () => { await refreshCampuses(); await load(); });
-    if (target === 'homepage') await renderHomepage(content, load);
+    if (target === 'campuses') {
+      const { renderCampuses } = await import('./adminContent.js');
+      renderCampuses(content, campuses, async () => { await refreshCampuses(); await load(); });
+    }
+    if (target === 'homepage') {
+      const { renderHomepage } = await import('./adminContent.js');
+      await renderHomepage(content, load);
+    }
     if (current !== generation) return;
     $('content').replaceChildren(content);
     if (pagination) { $('pagination').hidden = false; $('page-label').textContent = `Page ${page}`; $('previous').disabled = page === 1; $('next').disabled = !pagination.hasMore; }
