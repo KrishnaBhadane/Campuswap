@@ -1,5 +1,4 @@
 import multer from 'multer';
-import sharp from 'sharp';
 
 const formats = { 'image/jpeg': 'jpeg', 'image/png': 'png', 'image/webp': 'webp' };
 
@@ -15,6 +14,7 @@ export const uploadCollegeId = multer({
 export async function prepareCollegeId(req, res, next) {
   if (!req.file) return res.status(400).json({ success: false, message: 'College ID image is required' });
   try {
+    const { default: sharp } = await import('sharp');
     const image = sharp(req.file.buffer, { limitInputPixels: 25000000 });
     const metadata = await image.metadata();
     if (metadata.format !== formats[req.file.mimetype] || (metadata.pages || 1) !== 1) throw new Error('Invalid image');
@@ -56,7 +56,8 @@ export async function prepareListingImages(req, res, next) {
     return res.status(400).json({ success: false, message: 'Maximum 2 images allowed' });
   }
   try {
-    for (const file of req.files) {
+    const { default: sharp } = await import('sharp');
+    await Promise.all(req.files.map(async (file) => {
       const image = sharp(file.buffer, { limitInputPixels: 25000000 });
       const metadata = await image.metadata();
       if (!formats[file.mimetype] || metadata.format !== formats[file.mimetype] || (metadata.pages || 1) !== 1) {
@@ -64,7 +65,7 @@ export async function prepareListingImages(req, res, next) {
       }
       file.buffer = await image.rotate().resize(1600, 1600, { fit: 'inside', withoutEnlargement: true })
         .webp({ quality: 85 }).toBuffer();
-    }
+    }));
   } catch {
     return res.status(400).json({ success: false, message: 'Images must be valid, single-frame JPG, PNG, or WebP files' });
   }

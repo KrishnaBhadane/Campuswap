@@ -1,4 +1,3 @@
-import nodemailer from 'nodemailer';
 import { randomUUID } from 'node:crypto';
 
 let transport;
@@ -7,6 +6,7 @@ export async function sendVerificationEmail(email, code) {
   email = email.trim().toLowerCase();
   if (!/^\d{6}$/.test(code)) throw new Error('Invalid verification code format');
   if (!transport) {
+    const { default: nodemailer } = await import('nodemailer');
     const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM } = process.env;
     const port = Number(SMTP_PORT);
     if (!SMTP_HOST || !MAIL_FROM || !Number.isInteger(port) || port < 1 || port > 65535 || Boolean(SMTP_USER) !== Boolean(SMTP_PASS)) {

@@ -3,6 +3,7 @@ import User from '../../../database/models/User.js';
 import Report from '../../../database/models/Report.js';
 import Listing from '../../../database/models/Listing.js';
 import { readPrivateId } from '../utils/cloudinary.js';
+import { delByPrefix } from '../utils/cache.js';
 
 const userFields = '_id name email college campusCode department year emailVerified verificationStatus status autoBlocked createdAt';
 
@@ -46,6 +47,7 @@ export async function setUserStatus(req, res) {
   const user = await User.findOneAndUpdate({ _id: req.params.id, role: 'student', ...req.campusFilter },
     update, { returnDocument: 'after' }).select(userFields);
   if (!user) return res.status(404).json({ message: 'Student not found in selected campus' });
+  delByPrefix('blocked-sellers:');
   res.json({ user });
 }
 
@@ -59,6 +61,7 @@ export async function deleteUser(req, res) {
     Report.deleteMany({ $or: [{ reporterId: user._id }, { reportedUserId: user._id }] }),
     User.deleteOne({ _id: user._id })
   ]);
+  delByPrefix('blocked-sellers:');
 
   res.json({ success: true, message: 'Student account removed permanently' });
 }

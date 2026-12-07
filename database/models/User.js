@@ -30,5 +30,7 @@ const userSchema = new mongoose.Schema({
 
 userSchema.index({ email: 1 }, { unique: true });
 userSchema.index({ campusCode: 1, role: 1, createdAt: -1 });
+userSchema.index({ campusCode: 1, status: 1 });
+userSchema.index({ role: 1, campusCode: 1, verificationStatus: 1 });
 
 export default mongoose.model('User', userSchema);

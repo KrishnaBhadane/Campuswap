@@ -1,4 +1,5 @@
 import { $, api, element, button, table } from './adminApi.js';
+import { optimizeImg } from '../cards.js';
 
 export async function renderReports(container, { query, status, onFilter, reload, showDetail }) {
   const { reports, pagination } = await api('/api/admin/reports' + query + '&status=' + status);
@@ -41,7 +42,7 @@ export async function renderReports(container, { query, status, onFilter, reload
       if (report.reviewedBy) nodes.push(element('p', 'Reviewed by: ' + report.reviewedBy.name));
       if (!isSupport && target && !target.deletedAt && target.campusCode === report.campusCode) {
         if (target.description) nodes.push(element('p', target.description));
-        for (const image of target.images || []) { const img = element('img'); img.src = image.url; img.alt = target.title || 'Reported listing'; img.className = 'preview-image'; nodes.push(img); }
+        for (const image of target.images || []) { const img = element('img'); img.src = optimizeImg(image.url, 800); img.alt = target.title || 'Reported listing'; img.className = 'preview-image'; img.loading = 'lazy'; nodes.push(img); }
         const listing = report.targetType === 'listing';
         const restricted = listing ? target.moderationStatus === 'hidden' : target.status === 'blocked';
         nodes.push(button(listing ? restricted ? 'Restore listing' : 'Hide listing' : restricted ? 'Unblock user' : 'Block user', async () => {

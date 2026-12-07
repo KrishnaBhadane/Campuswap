@@ -1,13 +1,13 @@
-import argon2 from 'argon2';
 import User from '../../../database/models/User.js';
 import { cookieOptions, setAuthCookie } from '../middleware/auth.js';
 import Campus from '../../../database/models/Campus.js';
+import { getCampusByCode } from './campusController.js';
 import { beginEmailVerification } from './otpController.js';
 
 export async function safeUser(user) {
   const { name, email, phone, college, department, year, role, status, verificationStatus, createdAt, updatedAt } = user;
-  const campus = user.campusCode ? await Campus.findOne({ campusCode: user.campusCode }).lean() : null;
-  return { id: user.id, verificationReason: user.verificationReason || null, hasCollegeId: Boolean(user.verificationAssetId), name, email, emailVerified: user.emailVerified, phone, college: campus?.name || college, campusCode: campus?.campusCode || null,
+  const campus = user.campusCode ? await getCampusByCode(user.campusCode) : null;
+  return { id: user.id || String(user._id), verificationReason: user.verificationReason || null, hasCollegeId: Boolean(user.verificationAssetId), name, email, emailVerified: user.emailVerified, phone, college: campus?.name || college, campusCode: campus?.campusCode || null,
     officialCode: campus?.officialCode || null, department, year, role, status, verificationStatus, createdAt, updatedAt };
 }
 
@@ -27,6 +27,7 @@ export async function register(req, res) {
   if (await User.exists({ email: user.email })) {
     return res.status(409).json({ success: false, message: 'Email already registered' });
   }
+  const { default: argon2 } = await import('argon2');
   user.passwordHash = await argon2.hash(password, { type: argon2.argon2id });
   await user.save();
   await beginEmailVerification(user, res, 201);
@@ -38,7 +39,9 @@ export async function login(req, res) {
   if (typeof email !== 'string' || email.length > 254 || typeof password !== 'string' || !password || password.length > 128) return invalid();
 
   const user = await User.findOne({ email: email.trim().toLowerCase() }).select('+passwordHash');
-  if (!user || user.status !== 'active' || !await argon2.verify(user.passwordHash, password)) return invalid();
+  if (!user || user.status !== 'active') return invalid();
+  const { default: argon2 } = await import('argon2');
+  if (!await argon2.verify(user.passwordHash, password)) return invalid();
   if (user.emailVerified !== true) return beginEmailVerification(user, res);
   setAuthCookie(res, user);
   res.json({ success: true, user: await safeUser(user) });

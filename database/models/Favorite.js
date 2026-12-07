@@ -6,5 +6,6 @@ const favoriteSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 favoriteSchema.index({ userId: 1, listingId: 1 }, { unique: true });
+favoriteSchema.index({ userId: 1, createdAt: -1 });
 
 export default mongoose.model('Favorite', favoriteSchema);

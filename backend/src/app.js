@@ -13,6 +13,7 @@ import favoriteRoutes from './routes/favoriteRoutes.js';
 import healthRoutes from './routes/healthRoutes.js';
 import campusRoutes from './routes/campusRoutes.js';
 import homepageRoutes from './routes/homepageRoutes.js';
+import compress from './middleware/compress.js';
 import errorHandler from './middleware/errorHandler.js';
 import connectDB from '../../database/db.js';
 
@@ -52,6 +53,7 @@ app.use((req, res, next) => {
   next();
 });
 
+app.use(compress());
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
 
@@ -62,7 +64,11 @@ const frontendCandidates = [
 const frontendPath = frontendCandidates.find(p => existsSync(p)) || frontendCandidates[0];
 const htmlPath = path.join(frontendPath, 'html');
 app.get('/favicon.ico', (req, res) => {
-  res.set('Cache-Control', 'public, max-age=31536000');
+  res.set({
+    'Cache-Control': 'public, max-age=31536000',
+    'CDN-Cache-Control': 'public, s-maxage=31536000',
+    'Vercel-CDN-Cache-Control': 'public, s-maxage=31536000'
+  });
   return res.sendFile(path.join(frontendPath, 'assets/favicon.png'));
 });
 app.get(['/Auth/user.html', '/user.html', '/auth/index.html', '/login'], (req, res) => res.redirect(302, '/auth.html' + (req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '')));
@@ -87,12 +93,16 @@ app.use(express.static(htmlPath, {
   }
 }));
 
-// Serve static assets with a 1-year cache lifetime
+// Serve static assets with a 1-year browser + Edge CDN cache lifetime
 app.use(express.static(frontendPath, {
   index: false,
   setHeaders: (res, filePath) => {
     if (/\.(css|js|webp|png|jpg|jpeg|svg|ico|avif|woff2?)$/i.test(filePath)) {
-      res.set('Cache-Control', 'public, max-age=31536000');
+      res.set({
+        'Cache-Control': 'public, max-age=31536000',
+        'CDN-Cache-Control': 'public, s-maxage=31536000',
+        'Vercel-CDN-Cache-Control': 'public, s-maxage=31536000'
+      });
     }
   }
 }));

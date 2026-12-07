@@ -19,8 +19,11 @@ export default async function connectDB() {
     const opts = {
       bufferCommands: false,
       maxPoolSize: 10,
+      minPoolSize: 1,
+      maxIdleTimeMS: 60000,
       serverSelectionTimeoutMS: 10000,
       socketTimeoutMS: 45000,
+      family: 4
     };
     cached.promise = mongoose.connect(process.env.MONGODB_URI, opts).then((m) => {
       console.log('MongoDB connected');

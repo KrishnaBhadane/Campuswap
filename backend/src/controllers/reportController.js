@@ -3,6 +3,7 @@ import Report from '../../../database/models/Report.js';
 import Listing from '../../../database/models/Listing.js';
 import User from '../../../database/models/User.js';
 import Campus from '../../../database/models/Campus.js';
+import { del } from '../utils/cache.js';
 
 export async function createReport(req, res) {
   const { targetType, targetId, reason, details = '' } = req.body || {};
@@ -48,6 +49,7 @@ export async function createReport(req, res) {
           { _id: target._id, status: 'active' },
           { $set: { status: 'blocked', autoBlocked: true }, $inc: { authVersion: 1 } }
         );
+        del(`blocked-sellers:${target.campusCode}`);
       }
     }
 

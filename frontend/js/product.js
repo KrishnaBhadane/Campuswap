@@ -1,9 +1,8 @@
-import { requireUser } from './auth.js';
+import { hydrateUser, requireUser } from './auth.js';
 import { fetchAPI } from './api.js';
+import { optimizeImg } from './cards.js';
 
-const currentUser = await requireUser();
-
-(function () {
+(async function () {
     const urlParams = new URLSearchParams(window.location.search);
     const listingId = urlParams.get('id');
     const mainImg = document.getElementById('main-product-img');
@@ -13,12 +12,15 @@ const currentUser = await requireUser();
     const thumbImg0 = document.getElementById('thumb-img-0');
     const thumbImg1 = document.getElementById('thumb-img-1');
     const campusError = document.getElementById('campus-error');
+    const productSkeleton = document.getElementById('product-skeleton');
     const productContent = document.getElementById('product-content');
     const descSection = document.getElementById('description-section');
     const whatsappBtn = document.getElementById('whatsapp-btn');
     const soldNotice = document.getElementById('sold-notice');
 
     if (!listingId) {
+        await requireUser().catch(() => {});
+        if (productSkeleton) productSkeleton.hidden = true;
         productContent.hidden = true;
         descSection.hidden = true;
         campusError.style.display = 'block';
@@ -26,7 +28,7 @@ const currentUser = await requireUser();
         return;
     }
 
-    fetchAPI('/api/listings/' + listingId)
+    fetchAPI('/api/listings/' + listingId + '?withMeta=1')
         .then(async (res) => {
             const data = await res.json();
             if (!res.ok) {
@@ -35,9 +37,11 @@ const currentUser = await requireUser();
             return data;
         })
         .then(data => {
+            const currentUser = data.user ? hydrateUser(data.user) : window.__currentUser;
             const item = data.listing;
             if (!item) return;
 
+            if (productSkeleton) productSkeleton.hidden = true;
             productContent.hidden = false;
             descSection.hidden = false;
             campusError.style.display = 'none';
@@ -92,24 +96,27 @@ const currentUser = await requireUser();
             // Handle images: 1 image clean, 2 images with clickable thumbnails
             const images = item.images || [];
             mainImg.hidden = images.length === 0;
+            const mainUrls = images.map(img => optimizeImg(img.url, 900));
             if (images.length === 1) {
-                mainImg.src = images[0].url;
+                mainImg.src = mainUrls[0];
                 thumbsContainer.style.display = 'none';
             } else if (images.length === 2) {
-                mainImg.src = images[0].url;
-                thumbImg0.src = images[0].url;
-                thumbImg1.src = images[1].url;
+                mainImg.src = mainUrls[0];
+                thumbImg0.src = optimizeImg(images[0].url, 160);
+                thumbImg1.src = optimizeImg(images[1].url, 160);
+                thumbImg0.loading = 'lazy';
+                thumbImg1.loading = 'lazy';
                 thumbsContainer.style.display = 'flex';
 
                 thumb0.addEventListener('click', () => {
-                    mainImg.src = images[0].url;
+                    mainImg.src = mainUrls[0];
                     thumb0.classList.add('active');
                     thumb1.classList.remove('active');
                     thumb0.setAttribute('aria-pressed', 'true');
                     thumb1.setAttribute('aria-pressed', 'false');
                 });
                 thumb1.addEventListener('click', () => {
-                    mainImg.src = images[1].url;
+                    mainImg.src = mainUrls[1];
                     thumb1.classList.add('active');
                     thumb0.classList.remove('active');
                     thumb0.setAttribute('aria-pressed', 'false');
@@ -117,6 +124,15 @@ const currentUser = await requireUser();
                 });
             } else {
                 thumbsContainer.style.display = 'none';
+            }
+
+            if (currentUser.role === 'student' && !isOwner) {
+                import('./productReport.js').catch(() => {});
+            } else {
+                const listingWrap = document.getElementById('listing-report-actions');
+                const sellerWrap = document.getElementById('seller-report-actions');
+                if (listingWrap) listingWrap.style.display = 'none';
+                if (sellerWrap) sellerWrap.style.display = 'none';
             }
 
             // Setup Favorite Toggle
@@ -140,16 +156,9 @@ const currentUser = await requireUser();
                 }
             }
 
-            fetchAPI('/api/favorites')
-                .then(r => r.json())
-                .then(favData => {
-                    if (favData && favData.success && Array.isArray(favData.favoriteIds)) {
-                        if (favData.favoriteIds.includes(listingId)) {
-                            setFavUI(true);
-                        }
-                    }
-                })
-                .catch(() => {});
+            if (data.isFavorite) {
+                setFavUI(true);
+            }
 
             if (favBtn) {
                 favBtn.addEventListener('click', async () => {
@@ -171,7 +180,9 @@ const currentUser = await requireUser();
                 });
             }
         })
-        .catch(err => {
+        .catch(async err => {
+            await requireUser().catch(() => {});
+            if (productSkeleton) productSkeleton.hidden = true;
             campusError.textContent = err.message;
             campusError.style.display = 'block';
             productContent.style.display = 'none';

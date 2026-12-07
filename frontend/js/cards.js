@@ -2,9 +2,11 @@ import { api } from './api.js';
 export function element(tag, text = '', className = '') {
   const node = document.createElement(tag); node.textContent = text; node.className = className; return node;
 }
-function optimizeImg(url, width = 450) {
+export function optimizeImg(url, width = 450, options = {}) {
   if (typeof url === 'string' && url.includes('res.cloudinary.com') && url.includes('/upload/')) {
-    return url.replace('/upload/', `/upload/c_limit,w_${width},q_auto,f_auto/`);
+    const crop = options.crop || 'c_limit';
+    const height = options.height ? `,h_${options.height}` : '';
+    return url.replace('/upload/', `/upload/${crop},w_${width}${height},q_auto,f_auto/`);
   }
   return url;
 }

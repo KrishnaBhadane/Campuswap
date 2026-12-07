@@ -9,9 +9,10 @@ export async function getFavorites(req, res) {
     .populate({
       path: 'listingId',
       match: { moderationStatus: 'visible', deletedAt: null, campusCode: req.user.campusCode },
-      select: '_id title pricePaise condition status images college campusCode handoverLocation'
+      select: '_id title pricePaise condition status images.url college campusCode handoverLocation'
     })
     .sort({ createdAt: -1 })
+    .limit(100)
     .lean();
 
   // Return card-ready data in one single request, excluding deleted/hidden/foreign-campus items

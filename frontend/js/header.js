@@ -14,7 +14,7 @@ export function renderHeader(user) {
   if (header.dataset.user === identity) return;
   header.dataset.user = identity;
   const brand = document.createElement('a'); brand.className = 'brand'; brand.href = '/index.html';
-  brand.innerHTML = '<img src="/assets/logo.png" alt="" class="logo" width="502" height="486"><span class="logo-name">Campu<span class="highlight-s">s</span>wap</span>';
+  brand.innerHTML = '<picture><source srcset="/assets/logo.webp" type="image/webp"><img src="/assets/logo.png" alt="" class="logo" width="128" height="124"></picture><span class="logo-name">Campu<span class="highlight-s">s</span>wap</span>';
   const badgeId = 'header-campus';
   function link(label, path, className = '') {
     const anchor = document.createElement('a'); anchor.href = path; anchor.className = className;

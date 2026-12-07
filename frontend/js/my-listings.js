@@ -1,5 +1,6 @@
 import { requireUser } from './auth.js';
 import { fetchAPI } from './api.js';
+import { optimizeImg } from './cards.js';
 await requireUser();
 (function () {
       const listContainer = document.getElementById('listings-list');
@@ -73,7 +74,7 @@ await requireUser();
           if (!group.length) section.append(element('p', 'No ' + label.toLowerCase() + '.'));
           for (const item of group) {
             const card = element('div', '', 'listing-card'); card.id = 'card-' + item._id;
-            if (item.images?.[0]) { const image = element('img', '', 'listing-thumb'); image.src = item.images[0].url; image.loading = 'lazy'; image.alt = item.title; card.append(image); }
+            if (item.images?.[0]) { const image = element('img', '', 'listing-thumb'); image.src = optimizeImg(item.images[0].url, 180, { crop: 'c_fill', height: 180 }); image.loading = 'lazy'; image.alt = item.title; card.append(image); }
             const details = element('div', '', 'listing-details');
             const badgeText = item.status === 'sold' ? 'SOLD' : item.status.toUpperCase();
             details.append(element('h3', item.title, 'listing-title'), element('p', `₹${(item.pricePaise / 100).toLocaleString('en-IN')} · ${item.condition} · ${item.handoverLocation}`, 'listing-meta'), element('span', badgeText, 'status-badge status-' + item.status));

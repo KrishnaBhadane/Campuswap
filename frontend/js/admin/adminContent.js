@@ -1,4 +1,5 @@
 import { $, api, element, button } from './adminApi.js';
+import { optimizeImg } from '../cards.js';
 
 function field(form, label, name, value = '', type = 'text') {
   const wrapper = element('label', label), input = element('input');
@@ -43,7 +44,7 @@ export async function renderHomepage(container, refresh) {
     const item = content.find(item => item.slot === slot) || {};
     const slotLabel = slot === 'highlight' ? 'Highlighted content' : 'Banner ' + slot.slice(-1);
     const form = element('form', undefined, 'editor panel'); form.append(element('h3', slotLabel));
-    if (item.image) { const img = element('img'); img.src = item.image.url; img.alt = item.title || slot; img.className = 'preview-image' + (slot === 'highlight' ? ' highlight-preview' : ''); form.append(img); }
+    if (item.image) { const img = element('img'); img.src = optimizeImg(item.image.url, 800); img.alt = item.title || slot; img.loading = 'lazy'; img.className = 'preview-image' + (slot === 'highlight' ? ' highlight-preview' : ''); form.append(img); }
     if (slot === 'highlight') { const helper = element('small', 'Recommended ratio: 3.5:1 (example 1050 × 300)'); helper.style.cssText = 'color:#64748b; font-size:12px; margin-top:-6px;'; form.append(helper); }
     const image = field(form, item.image ? 'Replace image' : 'Image', 'images', '', 'file'); image.accept = 'image/jpeg,image/png,image/webp'; image.required = !item.image;
     field(form, 'Title (optional)', 'title', item.title).maxLength = 150;

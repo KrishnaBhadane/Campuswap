@@ -39,7 +39,17 @@
     <main>
         <a href="/index.html" class="back">&larr; Back to marketplace</a>
 
-        <div id="campus-error" class="campus-notice" style="display:block" role="status">Loading listing…</div>
+        <div id="campus-error" class="campus-notice" style="display:none" role="status"></div>
+        <div id="product-skeleton" class="product-skeleton" aria-hidden="true">
+            <div class="skeleton product-skeleton-img"></div>
+            <div class="product-skeleton-info">
+                <div class="skeleton skeleton-line short"></div>
+                <div class="skeleton skeleton-line"></div>
+                <div class="skeleton skeleton-line short"></div>
+                <div class="skeleton skeleton-btn"></div>
+                <div class="skeleton skeleton-btn"></div>
+            </div>
+        </div>
 
         <div class="product-container" id="product-content" hidden>
             <!-- ================= LEFT: PRODUCT GALLERY ================= -->
@@ -177,6 +187,5 @@
     </dialog>
 
     <script type="module" src="/js/product.js"></script>
-    <script type="module" src="/js/productReport.js"></script>
 </body>
 </html>

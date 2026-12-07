@@ -1,9 +1,17 @@
 import HomepageContent from '../../../database/models/HomepageContent.js';
 import { uploadProductImage, deleteProductImage } from '../utils/cloudinary.js';
+import { getOrSet, del } from '../utils/cache.js';
 
 const slots = ['banner-1', 'banner-2', 'banner-3', 'highlight'];
+export function getPublicHomepageContent() {
+  return getOrSet('homepage:active', 120_000, () =>
+    HomepageContent.find({ active: true }).select('slot title subtitle link image.url -_id').sort({ slot: 1 }).lean()
+  );
+}
 export async function publicHomepage(req, res) {
-  res.json({ content: await HomepageContent.find({ active: true }).select('slot title subtitle link image.url -_id').sort({ slot: 1 }).lean() });
+  res.set({
+    'Cache-Control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=600'
+  }).json({ content: await getPublicHomepageContent() });
 }
 export async function adminHomepage(req, res) {
   res.json({ content: await HomepageContent.find().select('slot title subtitle link active image.url').sort({ slot: 1 }).lean() });
@@ -26,6 +34,7 @@ export async function saveHomepage(req, res) {
     }, { upsert: Boolean(image), returnDocument: 'before', runValidators: true });
     if (!previous && !image) return res.status(409).json({ message: 'Content changed. Reload and try again.' });
     if (image && previous?.image?.publicId) await deleteProductImage(previous.image.publicId);
+    del('homepage:active');
     res.json({ success: true });
   } catch (error) {
     if (image) await deleteProductImage(image.publicId);
@@ -36,5 +45,6 @@ export async function deleteHomepage(req, res) {
   if (!slots.includes(req.params.slot)) return res.status(400).json({ message: 'Invalid content slot' });
   const content = await HomepageContent.findOneAndDelete({ slot: req.params.slot });
   if (content) await deleteProductImage(content.image.publicId);
+  del('homepage:active');
   res.json({ success: true });
 }

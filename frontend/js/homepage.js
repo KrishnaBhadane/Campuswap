@@ -1,4 +1,5 @@
-import { api } from './api.js';
+import { api, pageData } from './api.js';
+import { optimizeImg } from './cards.js';
 
 function node(tag, className, text) {
   const element = document.createElement(tag);
@@ -8,7 +9,9 @@ function node(tag, className, text) {
 }
 
 try {
-  const { content } = await api('/api/homepage');
+  const content = document.querySelector('.cards-track')
+    ? await pageData('__homepageContent', 'campuswap:homepage-content')
+    : (await api('/api/homepage')).content;
   const banners = (content || []).filter(item => item.slot && item.slot.startsWith('banner-'));
   const track = document.getElementById('homepage-banners');
   const heroSection = document.getElementById('homepage-hero');
@@ -19,7 +22,7 @@ try {
       const slide = node(item.link ? 'a' : 'div', 'slide');
       if (item.link) slide.href = item.link;
       const image = node('img');
-      image.src = item.image.url;
+      image.src = optimizeImg(item.image.url, 1050);
       image.alt = item.title || 'Campus announcement';
       if (index > 0) image.loading = 'lazy';
       slide.append(image);
@@ -66,7 +69,7 @@ try {
   const highlight = (content || []).find(item => item.slot === 'highlight');
   if (highlight && highlight.image?.url) {
     const image = node('img', 'highlight-img');
-    image.src = highlight.image.url;
+    image.src = optimizeImg(highlight.image.url, 1050);
     image.alt = highlight.title || 'Featured on CampusSwap';
     image.loading = 'lazy';
     const card = document.getElementById('homepage-highlight-card');

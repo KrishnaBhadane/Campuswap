@@ -1,4 +1,5 @@
 import { getUser, logout } from '../auth.js';
+import { optimizeImg } from '../cards.js';
 import { $, api, element, button, table } from './adminApi.js';
 
 let campuses = [], section = 'dashboard', page = 1, generation = 0, imageUrl, reportStatus = 'open';
@@ -61,10 +62,10 @@ function studentRows(users, query) {
 
 function listingRows(listings, query) {
   return listings.map(listing => {
-    const img = element('img'); img.src = listing.images[0]?.url || ''; img.alt = listing.title; img.className = 'listing-image'; img.loading = 'lazy';
+    const img = element('img'); img.src = optimizeImg(listing.images[0]?.url || '', 160); img.alt = listing.title; img.className = 'listing-image'; img.loading = 'lazy';
     const view = button('View', () => {
       const nodes = [element('p', listing.description || 'No description'), element('p', `${money(listing.pricePaise)} · ${listing.status}`)];
-      for (const image of listing.images) { const photo = element('img'); photo.src = image.url; photo.alt = listing.title; photo.className = 'preview-image'; nodes.push(photo); }
+      for (const image of listing.images) { const photo = element('img'); photo.src = optimizeImg(image.url, 800); photo.alt = listing.title; photo.className = 'preview-image'; photo.loading = 'lazy'; nodes.push(photo); }
       showDetail(listing.title, nodes);
     }, `View ${listing.title}`);
     const hidden = listing.moderationStatus === 'hidden';

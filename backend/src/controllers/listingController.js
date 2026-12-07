@@ -1,56 +1,105 @@
 import mongoose from 'mongoose';
 import Listing from '../../../database/models/Listing.js';
 import User from '../../../database/models/User.js';
+import Favorite from '../../../database/models/Favorite.js';
 import { uploadProductImage, deleteProductImage } from '../utils/cloudinary.js';
+import { getOrSet } from '../utils/cache.js';
+import { safeUser } from './authController.js';
+import { getPublicHomepageContent } from './homepageController.js';
 
-export async function getListings(req, res) {
-  // Return current user's listings if mine=true
-  if (req.query.mine === 'true') {
-    const myListings = await Listing.find({
-      sellerId: req.user._id,
-      campusCode: req.user.campusCode,
-      deletedAt: null
-    })
-      .sort({ createdAt: -1 })
-      .lean();
+const allowedCategories = ['books', 'electronics', 'stationery', 'hostel', 'chairs and tables', 'chairs_and_tables', 'cycles', 'other'];
+const cardFields = '_id title pricePaise condition category images.url createdAt';
 
-    return res.json({ success: true, listings: myListings });
-  }
+function getBlockedSellerIds(campusCode) {
+  return getOrSet(`blocked-sellers:${campusCode}`, 60_000, () =>
+    User.find({ status: 'blocked', campusCode }).distinct('_id')
+  );
+}
 
-  const blockedSellerIds = await User.find({ status: 'blocked', campusCode: req.user.campusCode }).distinct('_id');
-
+function buildMarketplaceFilter(campusCode, blockedSellerIds, query) {
   const filter = {
-    campusCode: req.user.campusCode,
+    campusCode,
     moderationStatus: 'visible',
     deletedAt: null,
     status: 'available'
   };
-
   if (blockedSellerIds.length > 0) {
     filter.sellerId = { $nin: blockedSellerIds };
   }
+  if (query.category && allowedCategories.includes(query.category)) {
+    filter.category = query.category;
+  }
+  if (typeof query.q === 'string' && query.q.trim()) {
+    if (query.q.length > 100) {
+      throw Object.assign(new Error('Search must be at most 100 characters'), { status: 400 });
+    }
+    filter.title = { $regex: query.q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' };
+  }
+  return filter;
+}
 
-  const allowedCategories = ['books', 'electronics', 'stationery', 'hostel', 'chairs and tables', 'chairs_and_tables', 'cycles', 'other'];
-  if (req.query.category && allowedCategories.includes(req.query.category)) {
-    filter.category = req.query.category;
+async function uploadImagesParallel(files) {
+  const results = await Promise.allSettled(files.map(file => uploadProductImage(file.buffer)));
+  const uploaded = [];
+  let failed = false;
+  for (const result of results) {
+    if (result.status === 'fulfilled') uploaded.push(result.value);
+    else failed = true;
+  }
+  if (failed) {
+    await Promise.all(uploaded.map(img => deleteProductImage(img.publicId)));
+    throw new Error('Image upload failed');
+  }
+  return uploaded;
+}
+
+export async function getListings(req, res) {
+  // Return current user's listings if mine=true
+  if (req.query.mine === 'true') {
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 50));
+    const mineFilter = {
+      sellerId: req.user._id,
+      campusCode: req.user.campusCode,
+      deletedAt: null
+    };
+    const [myListings, total] = await Promise.all([
+      Listing.find(mineFilter)
+        .select('_id title pricePaise category condition handoverLocation description status images.url createdAt')
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean(),
+      Listing.countDocuments(mineFilter)
+    ]);
+
+    return res.json({
+      success: true,
+      listings: myListings,
+      pagination: { page, limit, total, pages: Math.ceil(total / limit) }
+    });
   }
 
-  if (typeof req.query.q === 'string' && req.query.q.trim()) {
-    if (req.query.q.length > 100) return res.status(400).json({ message: 'Search must be at most 100 characters' });
-    filter.title = { $regex: req.query.q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' };
+  const blockedSellerIds = await getBlockedSellerIds(req.user.campusCode);
+  let filter;
+  try {
+    filter = buildMarketplaceFilter(req.user.campusCode, blockedSellerIds, req.query);
+  } catch (err) {
+    return res.status(err.status || 400).json({ message: err.message });
   }
 
   const page = Math.max(1, Number(req.query.page) || 1);
   const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 12));
 
-  const listings = await Listing.find(filter)
-    .populate('sellerId', 'name college department year')
-    .sort({ createdAt: -1 })
-    .skip((page - 1) * limit)
-    .limit(limit)
-    .lean();
-
-  const total = await Listing.countDocuments(filter);
+  const [listings, total] = await Promise.all([
+    Listing.find(filter)
+      .select(cardFields)
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .lean(),
+    Listing.countDocuments(filter)
+  ]);
 
   res.json({
     success: true,
@@ -61,23 +110,64 @@ export async function getListings(req, res) {
   });
 }
 
+export async function getHomeBootstrap(req, res) {
+  const blockedSellerIds = await getBlockedSellerIds(req.user.campusCode);
+  let mainFilter;
+  try {
+    mainFilter = buildMarketplaceFilter(req.user.campusCode, blockedSellerIds, req.query);
+  } catch (err) {
+    return res.status(err.status || 400).json({ message: err.message });
+  }
+
+  const booksFilter = buildMarketplaceFilter(req.user.campusCode, blockedSellerIds, { category: 'books' });
+  const page = Math.max(1, Number(req.query.page) || 1);
+  const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 12));
+
+  const [user, listings, total, studyMaterial, favorites, content] = await Promise.all([
+    safeUser(req.user),
+    Listing.find(mainFilter).select(cardFields).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+    Listing.countDocuments(mainFilter),
+    Listing.find(booksFilter).select(cardFields).sort({ createdAt: -1 }).limit(4).lean(),
+    Favorite.find({ userId: req.user._id }).select('listingId -_id').lean(),
+    getPublicHomepageContent()
+  ]);
+
+  res.json({
+    success: true,
+    user,
+    listings,
+    pagination: { page, limit, total, pages: Math.ceil(total / limit) },
+    studyMaterial,
+    favoriteIds: favorites.map(f => String(f.listingId)),
+    content
+  });
+}
+
 export async function getListingById(req, res) {
   if (!mongoose.isObjectIdOrHexString(req.params.id)) {
     return res.status(400).json({ success: false, message: 'Invalid listing ID' });
   }
 
-  const listing = await Listing.findOne({
-    _id: req.params.id,
-    campusCode: req.user.campusCode,
-    moderationStatus: 'visible',
-    deletedAt: null
-  }).populate('sellerId', 'name email phone college department year status').lean();
+  const withMeta = req.query.withMeta === '1';
+  const [listing, user, fav] = await Promise.all([
+    Listing.findOne({
+      _id: req.params.id,
+      campusCode: req.user.campusCode,
+      moderationStatus: 'visible',
+      deletedAt: null
+    }).select('-__v -moderationReason -deletedAt -images.publicId').populate('sellerId', 'name email phone college department year status').lean(),
+    withMeta ? safeUser(req.user) : null,
+    withMeta ? Favorite.exists({ userId: req.user._id, listingId: req.params.id }) : null
+  ]);
 
   if (!listing || listing.sellerId?.status === 'blocked') {
     const exists = await Listing.exists({ _id: req.params.id, moderationStatus: 'visible', deletedAt: null });
     return res.status(exists ? 403 : 404).json({ success: false, message: exists ? 'Listing is unavailable' : 'Listing not found' });
   }
 
+  if (withMeta) {
+    return res.json({ success: true, listing, user, isFavorite: Boolean(fav) });
+  }
   res.json({ success: true, listing });
 }
 
@@ -114,15 +204,11 @@ export async function createListing(req, res) {
     return res.status(400).json({ success: false, message: 'Handover location is required (max 200 characters)' });
   }
 
-  // Upload processed images (max 2) to Cloudinary
-  const uploadedImages = [];
+  // Upload processed images (max 2) to Cloudinary in parallel
+  let uploadedImages = [];
   try {
-    for (const file of req.files) {
-      const uploaded = await uploadProductImage(file.buffer);
-      uploadedImages.push(uploaded);
-    }
-  } catch (error) {
-    for (const img of uploadedImages) await deleteProductImage(img.publicId);
+    uploadedImages = await uploadImagesParallel(req.files);
+  } catch {
     return res.status(502).json({ success: false, message: 'Product image upload failed' });
   }
 
@@ -145,7 +231,7 @@ export async function createListing(req, res) {
     await listing.save();
     res.status(201).json({ success: true, listing });
   } catch (dbError) {
-    for (const img of uploadedImages) await deleteProductImage(img.publicId);
+    await Promise.all(uploadedImages.map(img => deleteProductImage(img.publicId)));
     throw dbError;
   }
 }
@@ -231,16 +317,12 @@ export async function updateListing(req, res) {
 
   // Handle image updates if new files are uploaded
   const oldImages = [...listing.images];
-  const newImages = [];
+  let newImages = [];
   if (req.files && req.files.length > 0) {
     try {
-      for (const file of req.files) {
-        const uploaded = await uploadProductImage(file.buffer);
-        newImages.push(uploaded);
-      }
+      newImages = await uploadImagesParallel(req.files);
       listing.images = newImages;
     } catch {
-      for (const img of newImages) await deleteProductImage(img.publicId);
       return res.status(502).json({ success: false, message: 'Image upload failed' });
     }
   }
@@ -248,10 +330,10 @@ export async function updateListing(req, res) {
   try {
     await listing.save();
   } catch (error) {
-    for (const image of newImages) await deleteProductImage(image.publicId);
+    await Promise.all(newImages.map(image => deleteProductImage(image.publicId)));
     throw error;
   }
-  if (newImages.length) for (const image of oldImages) await deleteProductImage(image.publicId);
+  if (newImages.length) await Promise.all(oldImages.map(image => deleteProductImage(image.publicId)));
   res.json({ success: true, listing });
 }
 
@@ -275,6 +357,6 @@ export async function deleteListing(req, res) {
     { $set: { deletedAt: new Date(), images: [] }, $inc: { __v: 1 } }
   );
   if (!removed) return res.status(409).json({ success: false, message: 'Only available listings can be deleted' });
-  for (const image of listing.images || []) await deleteProductImage(image.publicId);
+  await Promise.all((listing.images || []).map(image => deleteProductImage(image.publicId)));
   res.json({ success: true, message: 'Listing deleted successfully' });
 }
