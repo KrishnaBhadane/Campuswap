@@ -1,8 +1,9 @@
 import { requireUser } from './auth.js';
 import { cachedApi, fetchAPI, writeCache } from './api.js';
 import { optimizeImg } from './cards.js';
-await requireUser();
-(function () {
+import { markPageReady } from './loader.js';
+const currentUser = await requireUser(false);
+(async function () {
       const listContainer = document.getElementById('listings-list');
       const actionAlert = document.getElementById('action-alert');
       const modal = document.getElementById('edit-modal');
@@ -25,17 +26,6 @@ await requireUser();
           document.getElementById('campus-subtitle').textContent = 'Items you posted for students at ' + user.college;
         }
       }
-      
-
-      if (window.__currentUser) {
-        showCampusSubtitle(window.__currentUser);
-        loadMyListings();
-      } else {
-        document.addEventListener('campuswap:ready', (e) => {
-          showCampusSubtitle(e.detail);
-          loadMyListings();
-        });
-      }
 
       async function loadMyListings() {
         try {
@@ -53,6 +43,9 @@ await requireUser();
           listContainer.textContent = err.message;
         }
       }
+
+      showCampusSubtitle(currentUser);
+      await loadMyListings().finally(() => markPageReady());
 
       function renderListings(items) {
         if (!items || items.length === 0) {

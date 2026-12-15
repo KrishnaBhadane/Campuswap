@@ -1,7 +1,8 @@
 import { requireUser } from './auth.js';
 import { cachedApi } from './api.js';
 import { element, listingCard } from './cards.js';
-const user = await requireUser(), grid = document.getElementById('favorites-grid');
+import { markPageReady } from './loader.js';
+const user = await requireUser(false), grid = document.getElementById('favorites-grid');
 document.getElementById('campus-subtitle').textContent = 'Items you saved inside ' + user.college;
 function renderFavorites({ favorites }) {
   const empty = () => { if (!grid.children.length) grid.append(element('p', 'No saved items yet.')); };
@@ -13,3 +14,4 @@ function renderFavorites({ favorites }) {
 try {
   renderFavorites(await cachedApi('/api/favorites', { ttlMs: 45_000, revalidate: true, onUpdate: renderFavorites }));
 } catch (error) { grid.textContent = error.message; }
+finally { markPageReady(); }

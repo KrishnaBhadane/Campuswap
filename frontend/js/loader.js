@@ -1,25 +1,10 @@
 const FILTER_ID = 'gooey-loader-filter';
-const SHELL_READY_KEY = 'cw_shell_ready';
 let pageStartTime = typeof performance !== 'undefined' ? performance.now() : Date.now();
 let pageReady = false;
 let initialized = false;
 let minLoaderMs = 0;
 let hideTimer = null;
 let maxTimer = null;
-
-function isShellReady() {
-  try {
-    return sessionStorage.getItem(SHELL_READY_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function setShellReady() {
-  try {
-    sessionStorage.setItem(SHELL_READY_KEY, '1');
-  } catch {}
-}
 
 function now() {
   return typeof performance !== 'undefined' ? performance.now() : Date.now();
@@ -54,7 +39,6 @@ export function createGooeyLoader(label = 'Loading', options = {}) {
 function hidePageLoader() {
   clearTimeout(hideTimer);
   clearTimeout(maxTimer);
-  setShellReady();
   const overlay = document.getElementById('page-loader');
   if (overlay) overlay.classList.add('is-hidden');
 }
@@ -81,7 +65,7 @@ export function showPageLoader() {
   if (overlay) overlay.classList.remove('is-hidden');
 }
 
-export function initPageLoader({ minMs = 0, maxMs = 2500 } = {}) {
+export function initPageLoader({ minMs = 0, maxMs = 6000 } = {}) {
   minLoaderMs = minMs;
   ensureGooeyFilter();
   const overlay = document.getElementById('page-loader');
@@ -99,12 +83,6 @@ export function initPageLoader({ minMs = 0, maxMs = 2500 } = {}) {
 
   if (!overlay) {
     pageReady = true;
-    return;
-  }
-
-  if (isShellReady() || window.__currentUser) {
-    pageReady = true;
-    overlay.classList.add('is-hidden');
     return;
   }
 

@@ -3,7 +3,7 @@ import { optimizeImg } from '../cards.js';
 import { createGooeyLoader, markPageReady } from '../loader.js';
 import { $, api, element, button, table } from './adminApi.js';
 
-let campuses = [], campusesReady = Promise.resolve(), section = 'dashboard', page = 1, generation = 0, imageUrl, reportStatus = 'open';
+let campuses = [], campusesReady = Promise.resolve(), section = 'dashboard', page = 1, generation = 0, imageUrl, reportStatus = 'open', initialLoad = true;
 const sectionCache = new Map();
 function getCachedSection(key, loader) {
   const hit = sectionCache.get(key);
@@ -113,7 +113,7 @@ async function load() {
   const current = ++generation, query = scope(), target = section, content = element('div');
   const cacheKey = `${target}|${query}|${target === 'reports' ? reportStatus : ''}`;
   const isCached = target === 'campuses' || (sectionCache.get(cacheKey)?.expiresAt > Date.now());
-  if (!isCached) $('content').replaceChildren(createGooeyLoader('Loading admin section'));
+  if (!isCached && !initialLoad) $('content').replaceChildren(createGooeyLoader('Loading admin section'));
   $('pagination').hidden = true; $('message').textContent = '';
   $('campus').disabled = ['homepage', 'campuses'].includes(target);
   let pagination;
@@ -160,4 +160,4 @@ try {
   $('dashboard').hidden = false;
   await Promise.all([refreshCampuses(), load()]);
 } catch (error) { $('message').textContent = error.message; }
-markPageReady();
+finally { initialLoad = false; markPageReady(); }

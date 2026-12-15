@@ -1,3 +1,3 @@
 import { initPageLoader } from './loader.js';
 
-initPageLoader({ minMs: 0, maxMs: 2500 });
+initPageLoader({ minMs: 0, maxMs: 6000 });

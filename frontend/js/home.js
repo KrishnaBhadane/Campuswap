@@ -35,7 +35,7 @@ function applyBootstrap(bootstrap) {
   }
 
   renderCards(document.querySelector('.material-track'), bootstrap.studyMaterial || [], 'No books listed in your campus yet.');
-  markPageReady();
+  requestAnimationFrame(() => markPageReady());
 }
 
 const cachedUser = readCachedUser();

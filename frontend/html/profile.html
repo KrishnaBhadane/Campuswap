@@ -13,16 +13,25 @@
     [hidden] { display:none !important; }
     .header { min-height:74px; background:#fff; border-bottom:1px solid #e7e9ed; padding:16px 3%; }
     .gooey-svg-defs { position:absolute; width:0; height:0; pointer-events:none; overflow:hidden; }
+    .page-loader-overlay { position:fixed; inset:0; z-index:9999; display:flex; align-items:center; justify-content:center; background:#fff; opacity:1; visibility:visible; transition:opacity .2s ease, visibility .2s ease; font-size:14px; }
+    .page-loader-overlay.is-hidden { opacity:0; visibility:hidden; pointer-events:none; }
+    .gooey-loader { width:12em; height:3em; position:relative; overflow:hidden; border-bottom:8px solid #dce1e6; filter:url(#gooey-loader-filter); contain:layout style paint; transform:translateZ(0); }
+    .gooey-loader::before, .gooey-loader::after { content:""; position:absolute; border-radius:50%; will-change:transform; backface-visibility:hidden; }
+    .gooey-loader::before { width:22em; height:18em; background:#f9be06; left:-2em; bottom:-18em; animation:gooey-loader-wee1 2s linear infinite; }
+    .gooey-loader::after { width:16em; height:12em; background:#fde047; left:-4em; bottom:-12em; animation:gooey-loader-wee2 2s linear infinite .75s; }
+    @keyframes gooey-loader-wee1 { 0% { transform:translate3d(-10em,0,0) rotate(0deg); } 100% { transform:translate3d(7em,0,0) rotate(180deg); } }
+    @keyframes gooey-loader-wee2 { 0% { transform:translate3d(-8em,0,0) rotate(0deg); } 100% { transform:translate3d(8em,0,0) rotate(180deg); } }
   </style>
-  <link rel="stylesheet" href="/css/header.css?v=2"><link rel="stylesheet" href="/css/logo_name.css?v=2"><link rel="stylesheet" href="/css/profile.css?v=2">
-  <link rel="stylesheet" href="/css/global.css?v=2">
+  <link rel="stylesheet" href="/css/header.css?v=3"><link rel="stylesheet" href="/css/logo_name.css?v=3"><link rel="stylesheet" href="/css/profile.css?v=3">
+  <link rel="stylesheet" href="/css/global.css?v=3">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lobster+Two:wght@700&display=swap" media="print" data-defer-style>
-  <script defer src="/js/defer-styles.js?v=2"></script>
+  <script defer src="/js/defer-styles.js?v=3"></script>
 </head>
 <body>
 <svg class="gooey-svg-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><filter id="gooey-loader-filter" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="5" result="blur"/><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -7" result="goo"/><feComposite in="SourceGraphic" in2="goo" operator="atop"/></filter></defs></svg>
+  <div id="page-loader" class="page-loader-overlay" role="status" aria-label="Loading page"><div class="gooey-loader"></div></div>
 <header class="header"></header>
-<main><h1>Profile &amp; Activity</h1><div id="profile-loader" class="gooey-loader-wrap" role="status" aria-label="Loading profile"><div class="gooey-loader"></div></div><p id="message" role="status" aria-live="polite"></p>
+<main><h1>Profile &amp; Activity</h1><p id="message" role="status" aria-live="polite"></p>
 <div id="profile-content" hidden>
 <section class="panel"><h2>Account</h2><form id="profile-form">
 <label>Name<input name="name" required maxlength="100" autocomplete="name"></label>
@@ -36,6 +45,6 @@
 <section class="panel"><h2>Verification</h2><p id="email-status"></p><p id="college-status"></p><p id="verification-reason"></p>
 <form id="verification-form" hidden><label>College ID (JPG, PNG or WebP, up to 5 MB)<input id="college-id" type="file" accept="image/jpeg,image/png,image/webp" required></label><button type="submit" class="primary">Submit college ID</button></form></section>
 </div></main>
-<script type="module" src="/js/page-loader.js?v=2"></script>
-<script type="module" src="/js/profile.js?v=2"></script>
+<script type="module" src="/js/page-loader.js?v=3"></script>
+<script type="module" src="/js/profile.js?v=3"></script>
 </body></html>

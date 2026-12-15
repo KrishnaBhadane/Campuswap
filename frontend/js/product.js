@@ -13,7 +13,6 @@ import { markPageReady } from './loader.js';
     const thumbImg0 = document.getElementById('thumb-img-0');
     const thumbImg1 = document.getElementById('thumb-img-1');
     const campusError = document.getElementById('campus-error');
-    const productLoader = document.getElementById('product-loader');
     const productContent = document.getElementById('product-content');
     const descSection = document.getElementById('description-section');
     const whatsappBtn = document.getElementById('whatsapp-btn');
@@ -23,8 +22,7 @@ import { markPageReady } from './loader.js';
     if (cachedUser) hydrateUser(cachedUser, { ready: false });
 
     if (!listingId) {
-        await requireUser().catch(() => {});
-        if (productLoader) productLoader.hidden = true;
+        await requireUser(false).catch(() => {});
         productContent.hidden = true;
         descSection.hidden = true;
         campusError.style.display = 'block';
@@ -38,14 +36,12 @@ import { markPageReady } from './loader.js';
             const currentUser = data.user ? hydrateUser(data.user, { ready: false }) : window.__currentUser;
             const item = data.listing;
             if (!item) {
-                if (productLoader) productLoader.hidden = true;
                 campusError.style.display = 'block';
                 campusError.textContent = 'Listing not found.';
                 markPageReady();
                 return;
             }
 
-            if (productLoader) productLoader.hidden = true;
             productContent.hidden = false;
             descSection.hidden = false;
             campusError.style.display = 'none';
@@ -202,8 +198,7 @@ import { markPageReady } from './loader.js';
             markPageReady();
         })
         .catch(async err => {
-            await requireUser().catch(() => {});
-            if (productLoader) productLoader.hidden = true;
+            await requireUser(false).catch(() => {});
             campusError.textContent = err.message;
             campusError.style.display = 'block';
             productContent.style.display = 'none';

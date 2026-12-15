@@ -1,5 +1,6 @@
 import { requireUser, hydrateUser } from './auth.js';
 import { api } from './api.js';
+import { markPageReady } from './loader.js';
 const $ = id => document.getElementById(id), form = $('profile-form');
 function renderStatus(user) {
   $('campus-code').textContent = `${user.campusCode || 'Campus not assigned'}${user.officialCode ? ' · ' + user.officialCode : ''}`;
@@ -35,6 +36,7 @@ submit('verification-form', async () => {
   render(hydrateUser(fresh)); $('message').textContent = 'College ID submitted for admin review.';
 });
 try {
-  const user = await requireUser(); if (user.role !== 'student') throw new Error('Student profiles are available here. Use the admin panel to manage students.');
-  render(user); $('profile-loader').hidden = true; $('profile-content').hidden = false; $('message').textContent = '';
-} catch (error) { $('profile-loader').hidden = true; $('message').textContent = error.message; }
+  const user = await requireUser(false); if (user.role !== 'student') throw new Error('Student profiles are available here. Use the admin panel to manage students.');
+  render(user); $('profile-content').hidden = false; $('message').textContent = '';
+} catch (error) { $('message').textContent = error.message; }
+finally { markPageReady(); }

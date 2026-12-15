@@ -47,9 +47,9 @@ export function showAuthError(error) {
   (document.querySelector('main') || document.body).prepend(message);
 }
 
-export async function requireUser() {
+export async function requireUser(ready = true) {
   try {
-    return hydrateUser(await getUser());
+    return hydrateUser(await getUser(), { ready });
   } catch (error) {
     showAuthError(error);
     throw error;
