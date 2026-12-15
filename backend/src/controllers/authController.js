@@ -1,7 +1,8 @@
 import User from '../../../database/models/User.js';
-import { cookieOptions, setAuthCookie } from '../middleware/auth.js';
+import { cookieOptions, setAuthCookie, invalidateAuthUser } from '../middleware/auth.js';
 import Campus from '../../../database/models/Campus.js';
 import { getCampusByCode } from './campusController.js';
+import { delByPrefix } from '../utils/cache.js';
 import { beginEmailVerification } from './otpController.js';
 
 export async function safeUser(user) {
@@ -30,6 +31,7 @@ export async function register(req, res) {
   const { default: argon2 } = await import('argon2');
   user.passwordHash = await argon2.hash(password, { type: argon2.argon2id });
   await user.save();
+  delByPrefix('admin-dashboard:');
   await beginEmailVerification(user, res, 201);
 }
 
@@ -38,7 +40,7 @@ export async function login(req, res) {
   const invalid = () => res.status(401).json({ success: false, message: 'Invalid email or password' });
   if (typeof email !== 'string' || email.length > 254 || typeof password !== 'string' || !password || password.length > 128) return invalid();
 
-  const user = await User.findOne({ email: email.trim().toLowerCase() }).select('+passwordHash');
+  const user = await User.findOne({ email: email.trim().toLowerCase() }).select('+passwordHash +verificationAssetId');
   if (!user || user.status !== 'active') return invalid();
   const { default: argon2 } = await import('argon2');
   if (!await argon2.verify(user.passwordHash, password)) return invalid();
@@ -49,6 +51,7 @@ export async function login(req, res) {
 
 export async function logout(req, res) {
   await User.updateOne({ _id: req.user._id }, { $inc: { authVersion: 1 } });
+  invalidateAuthUser(req.user._id);
   res.clearCookie('token', cookieOptions());
   res.json({ success: true, message: 'Logged out' });
 }

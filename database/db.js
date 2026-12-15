@@ -16,11 +16,11 @@ export default async function connectDB() {
   }
 
   if (!cached.promise || mongoose.connection.readyState === 0) {
+    const isServerless = Boolean(process.env.VERCEL);
     const opts = {
       bufferCommands: false,
-      maxPoolSize: 10,
-      minPoolSize: 1,
-      maxIdleTimeMS: 60000,
+      maxPoolSize: isServerless ? 5 : 10,
+      maxIdleTimeMS: isServerless ? 30000 : 60000,
       serverSelectionTimeoutMS: 10000,
       socketTimeoutMS: 45000,
       family: 4

@@ -16,6 +16,7 @@ import homepageRoutes from './routes/homepageRoutes.js';
 import compress from './middleware/compress.js';
 import errorHandler from './middleware/errorHandler.js';
 import connectDB from '../../database/db.js';
+import { has as hasCache } from './utils/cache.js';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -107,14 +108,20 @@ app.use(express.static(frontendPath, {
   }
 }));
 
-// Ensure database connection for API requests in serverless environments
+// Ensure database connection for API requests unless served from warm cache
 app.use(async (req, res, next) => {
   if (req.path.startsWith('/api') && req.path !== '/api/health') {
-    try {
-      await connectDB();
-    } catch (error) {
-      console.error('Database connection middleware failed:', error);
-      return res.status(503).json({ success: false, message: 'Database connection failed. Please try again.' });
+    const cachedPublicRead = req.method === 'GET' && (
+      (req.path === '/api/campuses' && hasCache('campuses:active')) ||
+      (req.path === '/api/homepage' && hasCache('homepage:active'))
+    );
+    if (!cachedPublicRead) {
+      try {
+        await connectDB();
+      } catch (error) {
+        console.error('Database connection middleware failed:', error);
+        return res.status(503).json({ success: false, message: 'Database connection failed. Please try again.' });
+      }
     }
   }
   next();

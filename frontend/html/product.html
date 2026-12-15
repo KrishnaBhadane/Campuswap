@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="auth-checking">
+<html lang="en">
 
 <head>
     <meta charset="UTF-8">
@@ -14,7 +14,6 @@
         :root { --bg:#fff; --surface:#f8fafb; --text:#17202c; --muted:#586474; --border:#dce1e6; --primary:#f9be06; --danger:#a92121; --space-3:12px; --space-4:16px; --space-6:24px; --content-width:1050px; }
         * { box-sizing:border-box; margin:0; padding:0; }
         body { margin:0; color:var(--text); font-family:Arial,sans-serif; line-height:1.5; }
-        html.auth-checking body { visibility:hidden; }
         [hidden] { display:none !important; }
         .header { min-height:74px; background:#fff; border-bottom:1px solid #e7e9ed; padding:16px 3%; }
     </style>
@@ -31,6 +30,7 @@
 </head>
 
 <body>
+    <svg class="gooey-svg-defs" aria-hidden="true" focusable="false"><defs><filter id="gooey-loader-filter" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="5" result="blur"/><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -7" result="goo"/><feComposite in="SourceGraphic" in2="goo" operator="atop"/></filter></defs></svg>
 
     <!-- ================= HEADER ================= -->
     <header class="header"></header>
@@ -40,29 +40,22 @@
         <a href="/index.html" class="back">&larr; Back to marketplace</a>
 
         <div id="campus-error" class="campus-notice" style="display:none" role="status"></div>
-        <div id="product-skeleton" class="product-skeleton" aria-hidden="true">
-            <div class="skeleton product-skeleton-img"></div>
-            <div class="product-skeleton-info">
-                <div class="skeleton skeleton-line short"></div>
-                <div class="skeleton skeleton-line"></div>
-                <div class="skeleton skeleton-line short"></div>
-                <div class="skeleton skeleton-btn"></div>
-                <div class="skeleton skeleton-btn"></div>
-            </div>
+        <div id="product-loader" class="gooey-loader-wrap" role="status" aria-label="Loading listing">
+            <div class="gooey-loader"></div>
         </div>
 
         <div class="product-container" id="product-content" hidden>
             <!-- ================= LEFT: PRODUCT GALLERY ================= -->
             <div class="product-image-section">
-                <img id="main-product-img" hidden alt="Product image">
+                <img id="main-product-img" hidden alt="Product image" width="800" height="800" fetchpriority="high" decoding="async">
 
                 <!-- Thumbnails: only shown if exactly 2 images exist -->
                 <div class="thumbnails" id="thumbnails-container" style="display: none;">
                     <button type="button" aria-label="Show photo 1" aria-pressed="true" class="thumbnail active" id="thumb-0">
-                        <img id="thumb-img-0" src="" alt="Photo 1">
+                        <img id="thumb-img-0" src="" alt="Photo 1" width="160" height="160" loading="lazy" decoding="async">
                     </button>
                     <button type="button" aria-label="Show photo 2" aria-pressed="false" class="thumbnail" id="thumb-1">
-                        <img id="thumb-img-1" src="" alt="Photo 2">
+                        <img id="thumb-img-1" src="" alt="Photo 2" width="160" height="160" loading="lazy" decoding="async">
                     </button>
                 </div>
             </div>
@@ -186,6 +179,7 @@
         </form>
     </dialog>
 
+    <script type="module" src="/js/page-loader.js"></script>
     <script type="module" src="/js/product.js"></script>
 </body>
 </html>

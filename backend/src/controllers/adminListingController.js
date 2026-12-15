@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import Listing from '../../../database/models/Listing.js';
+import { delByPrefix } from '../utils/cache.js';
 
 export async function adminListings(req, res) {
   const listings = await Listing.find({ ...req.campusFilter, deletedAt: null })
@@ -16,5 +17,6 @@ export async function moderateListing(req, res) {
   const listing = await Listing.findOneAndUpdate({ _id: req.params.id, ...req.campusFilter, deletedAt: null },
     { moderationStatus }, { returnDocument: 'after' }).select('_id moderationStatus');
   if (!listing) return res.status(404).json({ message: 'Listing not found in selected campus' });
+  delByPrefix('admin-dashboard:');
   res.json({ listing });
 }

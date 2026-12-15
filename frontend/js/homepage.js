@@ -1,5 +1,5 @@
 import { api, pageData } from './api.js';
-import { optimizeImg } from './cards.js';
+import { optimizeImg, cloudinarySrcset } from './cards.js';
 
 function node(tag, className, text) {
   const element = document.createElement(tag);
@@ -22,9 +22,19 @@ try {
       const slide = node(item.link ? 'a' : 'div', 'slide');
       if (item.link) slide.href = item.link;
       const image = node('img');
-      image.src = optimizeImg(item.image.url, 1050);
+      const rawUrl = item.image.url;
+      image.src = optimizeImg(rawUrl, 768);
+      const srcset = cloudinarySrcset(rawUrl, [480, 768, 1050]);
+      if (srcset) {
+        image.srcset = srcset;
+        image.sizes = banners.length === 1 ? '(max-width: 1140px) 92vw, 1050px' : '(max-width: 899px) 92vw, 520px';
+      }
+      image.width = 1050;
+      image.height = 300;
       image.alt = item.title || 'Campus announcement';
-      if (index > 0) image.loading = 'lazy';
+      image.decoding = 'async';
+      if (index === 0) image.fetchPriority = 'high';
+      else image.loading = 'lazy';
       slide.append(image);
       if (item.title) {
         const caption = node('div', 'slide-content');
@@ -69,9 +79,17 @@ try {
   const highlight = (content || []).find(item => item.slot === 'highlight');
   if (highlight && highlight.image?.url) {
     const image = node('img', 'highlight-img');
-    image.src = optimizeImg(highlight.image.url, 1050);
+    image.src = optimizeImg(highlight.image.url, 768);
+    const srcset = cloudinarySrcset(highlight.image.url, [480, 768, 1050]);
+    if (srcset) {
+      image.srcset = srcset;
+      image.sizes = '(max-width: 1140px) 92vw, 1050px';
+    }
+    image.width = 1050;
+    image.height = 300;
     image.alt = highlight.title || 'Featured on CampusSwap';
     image.loading = 'lazy';
+    image.decoding = 'async';
     const card = document.getElementById('homepage-highlight-card');
     if (card) {
       card.replaceChildren();

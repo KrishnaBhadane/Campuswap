@@ -4,9 +4,10 @@
 .market-header .brand { flex-shrink:0; }
 .market-header .logo { height:34px; }
 .market-header .logo-name { font-size:25px; white-space:nowrap; }
-.market-header .header-search { display:flex; flex:1; align-items:center; gap:8px; min-width:190px; max-width:520px; padding:5px 6px 5px 18px; border:1px solid transparent; border-radius:6px; background:#f3f3f5; }
-.header-search:focus-within { border-color:#ac8520; }
-.market-header .search-input { flex:1; width:100%; min-width:0; min-height:48px; padding:0; border:0; background:transparent; color:#17202c; font:inherit; font-size:14px; outline-offset:2px; }
+.market-header .header-search { display:flex; flex:1; align-items:center; gap:0; min-width:190px; max-width:520px; padding:0 6px 0 0; border:1px solid #e2e5ea; border-radius:6px; background:#f3f3f5; cursor:text; transition:border-color .15s, background-color .15s, box-shadow .15s; }
+.header-search:focus-within { border-color:#725700; background:#fff; outline:3px solid #725700; outline-offset:2px; }
+.market-header .search-input { flex:1; width:100%; min-width:0; min-height:54px; padding:12px 12px 12px 18px; border:0; border-radius:6px 0 0 6px; background:transparent; color:#17202c; font:inherit; font-size:14px; }
+.market-header .search-input:focus, .market-header .search-input:focus-visible { outline:none !important; }
 .market-header .search-submit { display:grid; place-items:center; flex-shrink:0; width:48px; height:48px; min-width:48px; min-height:48px; padding:0; border:0; border-radius:50%; color:#17202c; background:#f9be06; }
 .market-header .search-submit:hover { background:#eab400; }
 .market-header .nav-links { display:flex; align-items:center; gap:16px; margin-left:auto; }

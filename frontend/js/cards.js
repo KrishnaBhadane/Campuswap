@@ -10,10 +10,30 @@ export function optimizeImg(url, width = 450, options = {}) {
   }
   return url;
 }
+export function cloudinarySrcset(url, widths, options = {}) {
+  if (typeof url !== 'string' || !url.includes('res.cloudinary.com') || !url.includes('/upload/')) return '';
+  return widths.map(w => `${optimizeImg(url, w, options)} ${w}w`).join(', ');
+}
 export function listingCard(item, saved = false, onRemove) {
   const card = element('article', '', 'product-card'), link = element('a'); link.href = '/product.html?id=' + item._id; link.style.cssText = 'color:inherit;text-decoration:none';
-  if (item.images?.[0]?.url) { const image = element('img', '', 'card-img'); image.src = optimizeImg(item.images[0].url); image.alt = item.title; image.loading = 'lazy'; link.append(image); }
-  else { const placeholder = element('div', 'No image', 'card-img card-placeholder'); link.append(placeholder); }
+  if (item.images?.[0]?.url) {
+    const rawUrl = item.images[0].url;
+    const image = element('img', '', 'card-img');
+    image.src = optimizeImg(rawUrl, 360);
+    const srcset = cloudinarySrcset(rawUrl, [240, 360, 480]);
+    if (srcset) {
+      image.srcset = srcset;
+      image.sizes = '(max-width: 640px) 31vw, (max-width: 1099px) 23vw, 195px';
+    }
+    image.width = 360;
+    image.height = 270;
+    image.alt = item.title;
+    image.loading = 'lazy';
+    image.decoding = 'async';
+    link.append(image);
+  } else {
+    const placeholder = element('div', 'No image', 'card-img card-placeholder'); link.append(placeholder);
+  }
   link.append(element('h3', item.title, 'product-name'), element('p', '₹' + (item.pricePaise / 100).toLocaleString('en-IN'), 'product-price'), element('span', item.condition, 'product-condition'));
   const save = element('button', saved ? 'Saved' : 'Save', 'card-fav-btn'); save.type = 'button'; save.dataset.listingId = item._id; save.classList.toggle('active', saved); save.setAttribute('aria-label', (saved ? 'Unsave ' : 'Save ') + item.title);
   save.onclick = async () => {

@@ -1,5 +1,5 @@
 import { requireUser } from './auth.js';
-import { fetchAPI } from './api.js';
+import { cachedApi, fetchAPI, writeCache } from './api.js';
 import { optimizeImg } from './cards.js';
 await requireUser();
 (function () {
@@ -39,10 +39,14 @@ await requireUser();
 
       async function loadMyListings() {
         try {
-          const res = await fetchAPI('/api/listings?mine=true');
-          const data = await res.json();
-          if (!res.ok || !data.success) throw new Error(data.message || 'Could not fetch listings');
-
+          const data = await cachedApi('/api/listings?mine=true', {
+            ttlMs: 45_000,
+            revalidate: true,
+            onUpdate: (fresh) => {
+              loadedListings = fresh.listings || [];
+              renderListings(loadedListings);
+            }
+          });
           loadedListings = data.listings || [];
           renderListings(loadedListings);
         } catch (err) {
@@ -74,7 +78,7 @@ await requireUser();
           if (!group.length) section.append(element('p', 'No ' + label.toLowerCase() + '.'));
           for (const item of group) {
             const card = element('div', '', 'listing-card'); card.id = 'card-' + item._id;
-            if (item.images?.[0]) { const image = element('img', '', 'listing-thumb'); image.src = optimizeImg(item.images[0].url, 180, { crop: 'c_fill', height: 180 }); image.loading = 'lazy'; image.alt = item.title; card.append(image); }
+            if (item.images?.[0]) { const image = element('img', '', 'listing-thumb'); image.src = optimizeImg(item.images[0].url, 180, { crop: 'c_fill', height: 180 }); image.width = 90; image.height = 90; image.loading = 'lazy'; image.decoding = 'async'; image.alt = item.title; card.append(image); }
             const details = element('div', '', 'listing-details');
             const badgeText = item.status === 'sold' ? 'SOLD' : item.status.toUpperCase();
             details.append(element('h3', item.title, 'listing-title'), element('p', `₹${(item.pricePaise / 100).toLocaleString('en-IN')} · ${item.condition} · ${item.handoverLocation}`, 'listing-meta'), element('span', badgeText, 'status-badge status-' + item.status));
@@ -89,9 +93,14 @@ await requireUser();
         listContainer.replaceChildren(fragment);
       }
 
+      function setCardBusy(id, busy) {
+        document.querySelectorAll(`#card-${id} button`).forEach(btn => { btn.disabled = busy; });
+      }
+
       async function markItemSold(id) {
         if (!confirm('Mark this item as sold?')) return;
         actionAlert.style.display = 'none';
+        setCardBusy(id, true);
 
         try {
           const res = await fetchAPI('/api/listings/' + id, {
@@ -103,15 +112,19 @@ await requireUser();
           if (!res.ok || !data.success) throw new Error(data.message || 'Could not mark listing as sold');
 
           showAlert('Listing marked as sold', 'success');
-          loadMyListings();
+          loadedListings = loadedListings.map(l => l._id === id ? { ...l, status: 'sold' } : l);
+          writeCache('/api/listings?mine=true', { success: true, listings: loadedListings }, 45_000);
+          renderListings(loadedListings);
         } catch (err) {
           showAlert(err.message);
+          setCardBusy(id, false);
         }
       }
 
       async function deleteItem(id) {
         if (!confirm('Are you sure you want to delete this listing?')) return;
         actionAlert.style.display = 'none';
+        setCardBusy(id, true);
 
         try {
           const res = await fetchAPI('/api/listings/' + id, { method: 'DELETE' });
@@ -119,9 +132,12 @@ await requireUser();
           if (!res.ok || !data.success) throw new Error(data.message || 'Delete failed');
 
           showAlert('Listing deleted successfully', 'success');
-          loadMyListings();
+          loadedListings = loadedListings.filter(l => l._id !== id);
+          writeCache('/api/listings?mine=true', { success: true, listings: loadedListings }, 45_000);
+          renderListings(loadedListings);
         } catch (err) {
           showAlert(err.message);
+          setCardBusy(id, false);
         }
       }
 
@@ -141,10 +157,17 @@ await requireUser();
         document.getElementById('edit-image2').value = '';
 
         modal.style.display = 'flex';
+        requestAnimationFrame(() => document.getElementById('edit-title').focus());
       }
 
       btnCloseModal.addEventListener('click', () => {
         modal.style.display = 'none';
+      });
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) modal.style.display = 'none';
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modal.style.display === 'flex') modal.style.display = 'none';
       });
 
       editForm.addEventListener('submit', async (e) => {
@@ -197,7 +220,13 @@ await requireUser();
 
           modal.style.display = 'none';
           showAlert('Listing updated successfully', 'success');
-          loadMyListings();
+          if (data.listing) {
+            loadedListings = loadedListings.map(l => l._id === id ? data.listing : l);
+            writeCache('/api/listings?mine=true', { success: true, listings: loadedListings }, 45_000);
+            renderListings(loadedListings);
+          } else {
+            loadMyListings();
+          }
         } catch (err) {
           modalAlert.className = 'sell-alert error';
           modalAlert.textContent = err.message;

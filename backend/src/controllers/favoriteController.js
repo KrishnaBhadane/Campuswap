@@ -1,10 +1,10 @@
 import mongoose from 'mongoose';
 import Favorite from '../../../database/models/Favorite.js';
 import Listing from '../../../database/models/Listing.js';
-import Campus from '../../../database/models/Campus.js';
+import { getCampusByCode } from './campusController.js';
 
 export async function getFavorites(req, res) {
-  if (!req.user.campusCode || !await Campus.exists({ campusCode: req.user.campusCode })) return res.status(403).json({ success: false, message: 'Your account has no recognized campus. Contact an admin.' });
+  if (!req.user.campusCode || !await getCampusByCode(req.user.campusCode)) return res.status(403).json({ success: false, message: 'Your account has no recognized campus. Contact an admin.' });
   const favorites = await Favorite.find({ userId: req.user._id })
     .populate({
       path: 'listingId',
@@ -34,7 +34,7 @@ export async function getFavorites(req, res) {
 }
 
 export async function addFavorite(req, res) {
-  if (!req.user.campusCode || !await Campus.exists({ campusCode: req.user.campusCode })) return res.status(403).json({ success: false, message: 'Your account has no recognized campus. Contact an admin.' });
+  if (!req.user.campusCode || !await getCampusByCode(req.user.campusCode)) return res.status(403).json({ success: false, message: 'Your account has no recognized campus. Contact an admin.' });
   const { listingId } = req.params;
   if (!mongoose.isObjectIdOrHexString(listingId)) {
     return res.status(400).json({ success: false, message: 'Invalid listing ID' });

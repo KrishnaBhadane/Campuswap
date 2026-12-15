@@ -16,9 +16,12 @@ export default function errorHandler(error, req, res, next) {
   if (error.name === 'VersionError') return res.status(409).json({ success: false, message: 'Listing changed. Reload before editing again.' });
   if (error.expose === true && error.status >= 400 && error.status < 500) return res.status(error.status).json({ success: false, message: error.message });
 
-  if (error.code === 11000) return res.status(409).json({ success: false, message: 'Email already registered' });
+  if (error.code === 11000) {
+    const duplicateMessage = error.keyPattern?.email ? 'Email already registered' : 'Record already exists';
+    return res.status(409).json({ success: false, message: duplicateMessage });
+  }
   if (error.name === 'ValidationError' || error.name === 'CastError') {
-    return res.status(400).json({ success: false, message: 'Invalid profile fields' });
+    return res.status(400).json({ success: false, message: 'Invalid input fields' });
   }
 
   if (error.message?.startsWith('Server configuration error:')) {

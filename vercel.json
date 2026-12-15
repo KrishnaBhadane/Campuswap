@@ -1,5 +1,23 @@
 {
   "version": 2,
+  "outputDirectory": "frontend",
+  "redirects": [
+    { "source": "/Auth/user.html", "destination": "/auth.html", "statusCode": 302 },
+    { "source": "/user.html", "destination": "/auth.html", "statusCode": 302 },
+    { "source": "/auth/index.html", "destination": "/auth.html", "statusCode": 302 },
+    { "source": "/login", "destination": "/auth.html", "statusCode": 302 },
+    { "source": "/admin/index.html", "destination": "/admin.html", "statusCode": 302 },
+    { "source": "/admin", "destination": "/admin.html", "statusCode": 302 },
+    { "source": "/CSS/:path*", "destination": "/css/:path*", "statusCode": 302 },
+    { "source": "/JS/:path*", "destination": "/js/:path*", "statusCode": 302 }
+  ],
+  "rewrites": [
+    { "source": "/", "destination": "/html/index.html" },
+    { "source": "/favicon.ico", "destination": "/assets/favicon.png" },
+    { "source": "/(index|auth|product|sell|favorites|my-listings|profile|admin|privacy|terms)\\.html", "destination": "/html/$1.html" },
+    { "source": "/(index|auth|product|sell|favorites|my-listings|profile|admin|privacy|terms)", "destination": "/html/$1.html" },
+    { "source": "/api/(.*)", "destination": "/api" }
+  ],
   "headers": [
     {
       "source": "/(css|js|assets)/(.*)",
@@ -8,17 +26,44 @@
         { "key": "CDN-Cache-Control", "value": "public, s-maxage=31536000" },
         { "key": "Vercel-CDN-Cache-Control", "value": "public, s-maxage=31536000" }
       ]
-    }
-  ],
-  "rewrites": [
+    },
     {
-      "source": "/(.*)",
-      "destination": "/api"
+      "source": "/favicon.ico",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000" },
+        { "key": "CDN-Cache-Control", "value": "public, s-maxage=31536000" },
+        { "key": "Vercel-CDN-Cache-Control", "value": "public, s-maxage=31536000" }
+      ]
+    },
+    {
+      "source": "/",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Referrer-Policy", "value": "no-referrer" },
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; base-uri 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://res.cloudinary.com https:; connect-src 'self' https://*.vercel.app; frame-ancestors 'none'" }
+      ]
+    },
+    {
+      "source": "/(.*)\\.html",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Referrer-Policy", "value": "no-referrer" },
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; base-uri 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://res.cloudinary.com https:; connect-src 'self' https://*.vercel.app; frame-ancestors 'none'" }
+      ]
+    },
+    {
+      "source": "/(index|auth|product|sell|favorites|my-listings|profile|admin|privacy|terms)",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Referrer-Policy", "value": "no-referrer" },
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; base-uri 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://res.cloudinary.com https:; connect-src 'self' https://*.vercel.app; frame-ancestors 'none'" }
+      ]
     }
-  ],
-  "functions": {
-    "api/index.js": {
-      "includeFiles": "frontend/**"
-    }
-  }
+  ]
 }

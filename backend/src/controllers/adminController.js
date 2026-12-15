@@ -2,8 +2,10 @@ import mongoose from 'mongoose';
 import User from '../../../database/models/User.js';
 import Report from '../../../database/models/Report.js';
 import Listing from '../../../database/models/Listing.js';
-import { readPrivateId } from '../utils/cloudinary.js';
-import { delByPrefix } from '../utils/cache.js';
+import Favorite from '../../../database/models/Favorite.js';
+import { readPrivateId, deleteCollegeId } from '../utils/cloudinary.js';
+import { getOrSet, delByPrefix } from '../utils/cache.js';
+import { invalidateAuthUser } from '../middleware/auth.js';
 
 const userFields = '_id name email college campusCode department year emailVerified verificationStatus status autoBlocked createdAt';
 
@@ -20,18 +22,22 @@ export async function listVerificationUsers(req, res) {
 }
 
 export async function dashboard(req, res) {
-  const users = { role: 'student', ...req.campusFilter };
-  const listings = { ...req.campusFilter, deletedAt: null };
-  const [students, pending, activeListings, recentStudents, recentListings, openReports, recentReports] = await Promise.all([
-    User.countDocuments(users),
-    User.countDocuments({ ...users, verificationStatus: 'pending', verificationAssetId: { $exists: true, $ne: null } }),
-    Listing.countDocuments({ ...listings, status: 'available', moderationStatus: 'visible' }),
-    User.find(users).select('name email college campusCode createdAt').sort({ createdAt: -1 }).limit(5).lean(),
-    Listing.find(listings).select('title campusCode pricePaise createdAt').sort({ createdAt: -1 }).limit(5).lean(),
-    Report.countDocuments({ ...req.campusFilter, status: 'open' }),
-    Report.find(req.campusFilter).select('targetType reason status campusCode createdAt').sort({ createdAt: -1 }).limit(5).lean()
-  ]);
-  res.json({ counts: { students, pending, activeListings, openReports }, recentStudents, recentListings, recentReports });
+  const cacheKey = `admin-dashboard:${req.campusFilter.campusCode || 'all'}`;
+  const payload = await getOrSet(cacheKey, 15_000, async () => {
+    const users = { role: 'student', ...req.campusFilter };
+    const listings = { ...req.campusFilter, deletedAt: null };
+    const [students, pending, activeListings, recentStudents, recentListings, openReports, recentReports] = await Promise.all([
+      User.countDocuments(users),
+      User.countDocuments({ ...users, verificationStatus: 'pending', verificationAssetId: { $exists: true, $ne: null } }),
+      Listing.countDocuments({ ...listings, status: 'available', moderationStatus: 'visible' }),
+      User.find(users).select('name email college campusCode createdAt').sort({ createdAt: -1 }).limit(5).lean(),
+      Listing.find(listings).select('title campusCode pricePaise createdAt').sort({ createdAt: -1 }).limit(5).lean(),
+      Report.countDocuments({ ...req.campusFilter, status: 'open' }),
+      Report.find(req.campusFilter).select('targetType reason status campusCode createdAt').sort({ createdAt: -1 }).limit(5).lean()
+    ]);
+    return { counts: { students, pending, activeListings, openReports }, recentStudents, recentListings, recentReports };
+  });
+  res.json(payload);
 }
 
 export async function setUserStatus(req, res) {
@@ -47,21 +53,32 @@ export async function setUserStatus(req, res) {
   const user = await User.findOneAndUpdate({ _id: req.params.id, role: 'student', ...req.campusFilter },
     update, { returnDocument: 'after' }).select(userFields);
   if (!user) return res.status(404).json({ message: 'Student not found in selected campus' });
+  invalidateAuthUser(user._id);
   delByPrefix('blocked-sellers:');
+  delByPrefix('admin-dashboard:');
   res.json({ user });
 }
 
 export async function deleteUser(req, res) {
   if (!mongoose.isObjectIdOrHexString(req.params.id)) return res.status(400).json({ message: 'Invalid student ID' });
-  const user = await User.findOne({ _id: req.params.id, role: 'student', ...req.campusFilter });
+  const user = await User.findOne({ _id: req.params.id, role: 'student', ...req.campusFilter }).select('+verificationAssetId');
   if (!user) return res.status(404).json({ message: 'Student not found in selected campus' });
+
+  const listingIds = await Listing.find({ sellerId: user._id }).distinct('_id');
+  const favoriteFilter = listingIds.length
+    ? { $or: [{ userId: user._id }, { listingId: { $in: listingIds } }] }
+    : { userId: user._id };
 
   await Promise.all([
     Listing.deleteMany({ sellerId: user._id }),
-    Report.deleteMany({ $or: [{ reporterId: user._id }, { reportedUserId: user._id }] }),
-    User.deleteOne({ _id: user._id })
+    Favorite.deleteMany(favoriteFilter),
+    Report.deleteMany({ $or: [{ reporterId: user._id }, { targetType: 'user', targetId: user._id }] }),
+    User.deleteOne({ _id: user._id }),
+    user.verificationAssetId ? deleteCollegeId(user.verificationAssetId).catch(() => {}) : Promise.resolve()
   ]);
+  invalidateAuthUser(user._id);
   delByPrefix('blocked-sellers:');
+  delByPrefix('admin-dashboard:');
 
   res.json({ success: true, message: 'Student account removed permanently' });
 }
@@ -85,5 +102,7 @@ export async function reviewVerification(req, res) {
     _id: req.params.id, role: 'student', ...req.campusFilter, verificationStatus: 'pending', verificationAssetId: { $exists: true, $ne: null }
   }, { verificationStatus: status, verificationReason: status === 'rejected' ? reason.trim() : null }, { returnDocument: 'after', runValidators: true }).select(userFields);
   if (!user) return res.status(409).json({ success: false, message: 'No pending college ID to review' });
+  invalidateAuthUser(user._id);
+  delByPrefix('admin-dashboard:');
   res.json({ success: true, user });
 }

@@ -19,8 +19,9 @@
   <script defer src="/js/defer-styles.js"></script>
 </head>
 <body>
+<svg class="gooey-svg-defs" aria-hidden="true" focusable="false"><defs><filter id="gooey-loader-filter" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="5" result="blur"/><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -7" result="goo"/><feComposite in="SourceGraphic" in2="goo" operator="atop"/></filter></defs></svg>
 <header class="header"></header>
-<main><h1>Profile &amp; Activity</h1><p id="message" role="status" aria-live="polite">Loading profile…</p>
+<main><h1>Profile &amp; Activity</h1><div id="profile-loader" class="gooey-loader-wrap" role="status" aria-label="Loading profile"><div class="gooey-loader"></div></div><p id="message" role="status" aria-live="polite"></p>
 <div id="profile-content" hidden>
 <section class="panel"><h2>Account</h2><form id="profile-form">
 <label>Name<input name="name" required maxlength="100" autocomplete="name"></label>
@@ -34,5 +35,6 @@
 <section class="panel"><h2>Verification</h2><p id="email-status"></p><p id="college-status"></p><p id="verification-reason"></p>
 <form id="verification-form" hidden><label>College ID (JPG, PNG or WebP, up to 5 MB)<input id="college-id" type="file" accept="image/jpeg,image/png,image/webp" required></label><button type="submit" class="primary">Submit college ID</button></form></section>
 </div></main>
+<script type="module" src="/js/page-loader.js"></script>
 <script type="module" src="/js/profile.js"></script>
 </body></html>

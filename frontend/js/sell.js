@@ -74,7 +74,7 @@ await requireUser();
             showAlert('Listing posted successfully! Redirecting to marketplace...', 'success');
             setTimeout(() => {
               window.location.replace('index.html');
-            }, 1200);
+            }, 600);
           } else {
             showAlert(data.message || 'Failed to post item.');
             postBtn.disabled = false;

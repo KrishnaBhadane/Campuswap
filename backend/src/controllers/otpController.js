@@ -1,7 +1,7 @@
 import { randomInt, createHmac, timingSafeEqual } from 'node:crypto';
 import User from '../../../database/models/User.js';
 import { sendVerificationEmail } from '../utils/mail.js';
-import { setAuthCookie, maskEmail } from '../middleware/auth.js';
+import { setAuthCookie, maskEmail, invalidateAuthUser } from '../middleware/auth.js';
 
 const hashCode = (id, code) => {
   if (!process.env.JWT_SECRET) throw new Error('Server configuration error: JWT_SECRET environment variable is missing on Vercel');
@@ -69,6 +69,7 @@ export async function verifyEmail(req, res) {
     _id: user._id, status: 'active', emailVerified: { $ne: true }, emailOtpHash: user.emailOtpHash, emailOtpExpiresAt: { $gt: new Date() }
   }, { $set: { emailVerified: true }, $unset: otpFields, $inc: { authVersion: 1 } }, { returnDocument: 'after' });
   if (!verified) return invalid();
+  invalidateAuthUser(verified._id);
   setAuthCookie(res, verified);
   res.json({ success: true, role: verified.role, message: 'Email verified.' });
 }

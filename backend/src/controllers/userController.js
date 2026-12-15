@@ -1,6 +1,8 @@
 import { safeUser } from './authController.js';
+import { invalidateAuthUser } from '../middleware/auth.js';
 import User from '../../../database/models/User.js';
 import { uploadPrivateId, deleteCollegeId } from '../utils/cloudinary.js';
+import { delByPrefix } from '../utils/cache.js';
 
 export async function submitVerification(req, res) {
   const previous = await User.findById(req.user._id).select('+verificationAssetId');
@@ -26,6 +28,8 @@ export async function submitVerification(req, res) {
     await deleteCollegeId(publicId);
     return res.status(409).json({ success: false, message: 'Verification changed; reload and try again' });
   }
+  invalidateAuthUser(req.user._id);
+  delByPrefix('admin-dashboard:');
 
   try {
     await deleteCollegeId(previous.verificationAssetId);
@@ -34,7 +38,11 @@ export async function submitVerification(req, res) {
     const restored = await User.findOneAndUpdate({ _id: previous._id, verificationAssetId: publicId, verificationStatus: 'pending', updatedAt: updated.updatedAt }, {
       verificationAssetId: previous.verificationAssetId, verificationStatus: previous.verificationStatus, verificationReason: previous.verificationReason || null
     });
-    if (restored) await deleteCollegeId(publicId);
+    if (restored) {
+      await deleteCollegeId(publicId);
+      invalidateAuthUser(req.user._id);
+      delByPrefix('admin-dashboard:');
+    }
     throw error;
   }
   res.json({ success: true, verificationStatus: 'pending', verificationReason: null });
@@ -60,5 +68,6 @@ export async function updateProfile(req, res) {
   const user = await User.findOneAndUpdate({ _id: req.user._id, status: 'active', role: 'student' },
     { $set: fields, ...(body.year === null ? { $unset: { year: '' } } : {}) }, { returnDocument: 'after', runValidators: true }).select('+verificationAssetId');
   if (!user) return res.status(403).json({ message: 'Active student account required' });
+  invalidateAuthUser(req.user._id);
   res.json({ success: true, user: await safeUser(user) });
 }

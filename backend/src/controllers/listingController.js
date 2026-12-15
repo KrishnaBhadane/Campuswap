@@ -3,7 +3,7 @@ import Listing from '../../../database/models/Listing.js';
 import User from '../../../database/models/User.js';
 import Favorite from '../../../database/models/Favorite.js';
 import { uploadProductImage, deleteProductImage } from '../utils/cloudinary.js';
-import { getOrSet } from '../utils/cache.js';
+import { getOrSet, delByPrefix } from '../utils/cache.js';
 import { safeUser } from './authController.js';
 import { getPublicHomepageContent } from './homepageController.js';
 
@@ -63,20 +63,17 @@ export async function getListings(req, res) {
       campusCode: req.user.campusCode,
       deletedAt: null
     };
-    const [myListings, total] = await Promise.all([
-      Listing.find(mineFilter)
-        .select('_id title pricePaise category condition handoverLocation description status images.url createdAt')
-        .sort({ createdAt: -1 })
-        .skip((page - 1) * limit)
-        .limit(limit)
-        .lean(),
-      Listing.countDocuments(mineFilter)
-    ]);
+    const myListings = await Listing.find(mineFilter)
+      .select('_id title pricePaise category condition handoverLocation description status images.url createdAt')
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit + 1)
+      .lean();
 
     return res.json({
       success: true,
-      listings: myListings,
-      pagination: { page, limit, total, pages: Math.ceil(total / limit) }
+      listings: myListings.slice(0, limit),
+      pagination: { page, limit, hasMore: myListings.length > limit }
     });
   }
 
@@ -91,22 +88,19 @@ export async function getListings(req, res) {
   const page = Math.max(1, Number(req.query.page) || 1);
   const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 12));
 
-  const [listings, total] = await Promise.all([
-    Listing.find(filter)
-      .select(cardFields)
-      .sort({ createdAt: -1 })
-      .skip((page - 1) * limit)
-      .limit(limit)
-      .lean(),
-    Listing.countDocuments(filter)
-  ]);
+  const rows = await Listing.find(filter)
+    .select(cardFields)
+    .sort({ createdAt: -1 })
+    .skip((page - 1) * limit)
+    .limit(limit + 1)
+    .lean();
 
   res.json({
     success: true,
     college: req.user.college,
     campusCode: req.user.campusCode,
-    listings,
-    pagination: { page, limit, total, pages: Math.ceil(total / limit) }
+    listings: rows.slice(0, limit),
+    pagination: { page, limit, hasMore: rows.length > limit }
   });
 }
 
@@ -123,10 +117,9 @@ export async function getHomeBootstrap(req, res) {
   const page = Math.max(1, Number(req.query.page) || 1);
   const limit = Math.min(50, Math.max(1, Number(req.query.limit) || 12));
 
-  const [user, listings, total, studyMaterial, favorites, content] = await Promise.all([
+  const [user, rows, studyMaterial, favorites, content] = await Promise.all([
     safeUser(req.user),
-    Listing.find(mainFilter).select(cardFields).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
-    Listing.countDocuments(mainFilter),
+    Listing.find(mainFilter).select(cardFields).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit + 1).lean(),
     Listing.find(booksFilter).select(cardFields).sort({ createdAt: -1 }).limit(4).lean(),
     Favorite.find({ userId: req.user._id }).select('listingId -_id').lean(),
     getPublicHomepageContent()
@@ -135,8 +128,8 @@ export async function getHomeBootstrap(req, res) {
   res.json({
     success: true,
     user,
-    listings,
-    pagination: { page, limit, total, pages: Math.ceil(total / limit) },
+    listings: rows.slice(0, limit),
+    pagination: { page, limit, hasMore: rows.length > limit },
     studyMaterial,
     favoriteIds: favorites.map(f => String(f.listingId)),
     content
@@ -148,14 +141,14 @@ export async function getListingById(req, res) {
     return res.status(400).json({ success: false, message: 'Invalid listing ID' });
   }
 
-  const withMeta = req.query.withMeta === '1';
+  const withMeta = req.query?.withMeta === '1';
   const [listing, user, fav] = await Promise.all([
     Listing.findOne({
       _id: req.params.id,
       campusCode: req.user.campusCode,
       moderationStatus: 'visible',
       deletedAt: null
-    }).select('-__v -moderationReason -deletedAt -images.publicId').populate('sellerId', 'name email phone college department year status').lean(),
+    }).select('-__v -moderationReason -deletedAt -images.publicId').populate('sellerId', 'name phone college department year status').lean(),
     withMeta ? safeUser(req.user) : null,
     withMeta ? Favorite.exists({ userId: req.user._id, listingId: req.params.id }) : null
   ]);
@@ -164,6 +157,7 @@ export async function getListingById(req, res) {
     const exists = await Listing.exists({ _id: req.params.id, moderationStatus: 'visible', deletedAt: null });
     return res.status(exists ? 403 : 404).json({ success: false, message: exists ? 'Listing is unavailable' : 'Listing not found' });
   }
+  if (listing.sellerId) delete listing.sellerId.status;
 
   if (withMeta) {
     return res.json({ success: true, listing, user, isFavorite: Boolean(fav) });
@@ -229,6 +223,7 @@ export async function createListing(req, res) {
     });
 
     await listing.save();
+    delByPrefix('admin-dashboard:');
     res.status(201).json({ success: true, listing });
   } catch (dbError) {
     await Promise.all(uploadedImages.map(img => deleteProductImage(img.publicId)));
@@ -264,6 +259,7 @@ export async function updateListing(req, res) {
     if (!updated) {
       return res.status(409).json({ success: false, message: 'Listing is already sold or unavailable' });
     }
+    delByPrefix('admin-dashboard:');
     return res.json({ success: true, listing: updated });
   }
 
@@ -334,6 +330,7 @@ export async function updateListing(req, res) {
     throw error;
   }
   if (newImages.length) await Promise.all(oldImages.map(image => deleteProductImage(image.publicId)));
+  delByPrefix('admin-dashboard:');
   res.json({ success: true, listing });
 }
 
@@ -358,5 +355,6 @@ export async function deleteListing(req, res) {
   );
   if (!removed) return res.status(409).json({ success: false, message: 'Only available listings can be deleted' });
   await Promise.all((listing.images || []).map(image => deleteProductImage(image.publicId)));
+  delByPrefix('admin-dashboard:');
   res.json({ success: true, message: 'Listing deleted successfully' });
 }

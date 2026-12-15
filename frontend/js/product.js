@@ -1,6 +1,7 @@
 import { hydrateUser, requireUser } from './auth.js';
-import { fetchAPI } from './api.js';
-import { optimizeImg } from './cards.js';
+import { cachedApi, fetchAPI, readCachedUser } from './api.js';
+import { optimizeImg, cloudinarySrcset } from './cards.js';
+import { markPageReady } from './loader.js';
 
 (async function () {
     const urlParams = new URLSearchParams(window.location.search);
@@ -12,36 +13,39 @@ import { optimizeImg } from './cards.js';
     const thumbImg0 = document.getElementById('thumb-img-0');
     const thumbImg1 = document.getElementById('thumb-img-1');
     const campusError = document.getElementById('campus-error');
-    const productSkeleton = document.getElementById('product-skeleton');
+    const productLoader = document.getElementById('product-loader');
     const productContent = document.getElementById('product-content');
     const descSection = document.getElementById('description-section');
     const whatsappBtn = document.getElementById('whatsapp-btn');
     const soldNotice = document.getElementById('sold-notice');
 
+    const cachedUser = readCachedUser();
+    if (cachedUser) hydrateUser(cachedUser, { ready: false });
+
     if (!listingId) {
         await requireUser().catch(() => {});
-        if (productSkeleton) productSkeleton.hidden = true;
+        if (productLoader) productLoader.hidden = true;
         productContent.hidden = true;
         descSection.hidden = true;
         campusError.style.display = 'block';
         campusError.textContent = 'Choose a listing from the marketplace.';
+        markPageReady();
         return;
     }
 
-    fetchAPI('/api/listings/' + listingId + '?withMeta=1')
-        .then(async (res) => {
-            const data = await res.json();
-            if (!res.ok) {
-                throw new Error(data.message || 'Could not load listing');
-            }
-            return data;
-        })
+    cachedApi('/api/listings/' + listingId + '?withMeta=1', { ttlMs: 45_000, revalidate: false })
         .then(data => {
-            const currentUser = data.user ? hydrateUser(data.user) : window.__currentUser;
+            const currentUser = data.user ? hydrateUser(data.user, { ready: false }) : window.__currentUser;
             const item = data.listing;
-            if (!item) return;
+            if (!item) {
+                if (productLoader) productLoader.hidden = true;
+                campusError.style.display = 'block';
+                campusError.textContent = 'Listing not found.';
+                markPageReady();
+                return;
+            }
 
-            if (productSkeleton) productSkeleton.hidden = true;
+            if (productLoader) productLoader.hidden = true;
             productContent.hidden = false;
             descSection.hidden = false;
             campusError.style.display = 'none';
@@ -96,27 +100,39 @@ import { optimizeImg } from './cards.js';
             // Handle images: 1 image clean, 2 images with clickable thumbnails
             const images = item.images || [];
             mainImg.hidden = images.length === 0;
-            const mainUrls = images.map(img => optimizeImg(img.url, 900));
+            mainImg.decoding = 'async';
+            const applyMainImage = (rawUrl) => {
+                mainImg.src = optimizeImg(rawUrl, 800);
+                const srcset = cloudinarySrcset(rawUrl, [400, 640, 800]);
+                if (srcset) {
+                    mainImg.srcset = srcset;
+                    mainImg.sizes = '(max-width: 768px) 92vw, 480px';
+                } else {
+                    mainImg.removeAttribute('srcset');
+                }
+            };
             if (images.length === 1) {
-                mainImg.src = mainUrls[0];
+                applyMainImage(images[0].url);
                 thumbsContainer.style.display = 'none';
             } else if (images.length === 2) {
-                mainImg.src = mainUrls[0];
+                applyMainImage(images[0].url);
                 thumbImg0.src = optimizeImg(images[0].url, 160);
                 thumbImg1.src = optimizeImg(images[1].url, 160);
                 thumbImg0.loading = 'lazy';
                 thumbImg1.loading = 'lazy';
+                thumbImg0.decoding = 'async';
+                thumbImg1.decoding = 'async';
                 thumbsContainer.style.display = 'flex';
 
                 thumb0.addEventListener('click', () => {
-                    mainImg.src = mainUrls[0];
+                    applyMainImage(images[0].url);
                     thumb0.classList.add('active');
                     thumb1.classList.remove('active');
                     thumb0.setAttribute('aria-pressed', 'true');
                     thumb1.setAttribute('aria-pressed', 'false');
                 });
                 thumb1.addEventListener('click', () => {
-                    mainImg.src = mainUrls[1];
+                    applyMainImage(images[1].url);
                     thumb1.classList.add('active');
                     thumb0.classList.remove('active');
                     thumb0.setAttribute('aria-pressed', 'false');
@@ -162,6 +178,8 @@ import { optimizeImg } from './cards.js';
 
             if (favBtn) {
                 favBtn.addEventListener('click', async () => {
+                    if (favBtn.disabled) return;
+                    favBtn.disabled = true;
                     const currentlySaved = favBtn.classList.contains('active');
                     setFavUI(!currentlySaved);
 
@@ -176,16 +194,20 @@ import { optimizeImg } from './cards.js';
                         }
                     } catch {
                         setFavUI(currentlySaved);
+                    } finally {
+                        favBtn.disabled = false;
                     }
                 });
             }
+            markPageReady();
         })
         .catch(async err => {
             await requireUser().catch(() => {});
-            if (productSkeleton) productSkeleton.hidden = true;
+            if (productLoader) productLoader.hidden = true;
             campusError.textContent = err.message;
             campusError.style.display = 'block';
             productContent.style.display = 'none';
             descSection.style.display = 'none';
+            markPageReady();
         });
 })();

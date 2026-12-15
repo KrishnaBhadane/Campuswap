@@ -1,4 +1,5 @@
-import { fetchAPI } from './api.js';
+import { fetchAPI, cachedApi } from './api.js';
+import { markPageReady } from './loader.js';
 const $ = id => document.getElementById(id);
 let pendingId;
 let resendTimer;
@@ -121,7 +122,11 @@ $('resend-otp').addEventListener('click', async () => {
   catch (error) { showAlert(error.message); }
 });
 $('otp-back').addEventListener('click', async () => {
+  const btn = $('otp-back');
+  if (btn.disabled) return;
+  btn.disabled = true;
   try { await request('/api/auth/logout', {}); } catch {}
+  finally { btn.disabled = false; }
   pendingId = null;
   setMode('login');
 });
@@ -133,16 +138,19 @@ document.querySelectorAll('.toggle-link').forEach(link => link.addEventListener(
 }));
 setMode(location.hash.startsWith('#register') ? 'register' : 'login');
 
-fetchAPI('/api/campuses', {}, false)
-  .then(response => { if (!response.ok) throw new Error('College list could not load. Reload the page.'); return response.json(); })
+cachedApi('/api/campuses', { ttlMs: 300_000, freshMs: 300_000, revalidate: false })
   .then(campuses => {
     campuses.forEach(campus => $('register-college').add(new Option(`${campus.name} (${campus.officialCode})`, campus.code)));
     $('register-college').disabled = false;
-  }).catch(error => showAlert(error.message));
+  }).catch(() => showAlert('College list could not load. Reload the page.'));
 
-fetchAPI('/api/auth/me', {}, false)
-  .then(response => response.json())
-  .then(data => {
-    if (data.code === 'EMAIL_VERIFICATION_REQUIRED') showOtp(data);
-    else if (data.success && data.user) redirect(data.user.role);
-  }).catch(() => {});
+const authParams = new URLSearchParams(location.search);
+if (!authParams.get('next') && !authParams.get('redirect')) {
+  fetchAPI('/api/auth/me', {}, false)
+    .then(response => response.json())
+    .then(data => {
+      if (data.code === 'EMAIL_VERIFICATION_REQUIRED') showOtp(data);
+      else if (data.success && data.user) redirect(data.user.role);
+    }).catch(() => {});
+}
+markPageReady();

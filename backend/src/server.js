@@ -47,6 +47,9 @@ try {
 
   process.on('SIGTERM', () => shutdown('SIGTERM'));
   process.on('SIGINT', () => shutdown('SIGINT'));
+  process.on('unhandledRejection', (reason) => {
+    console.error('Unhandled Promise Rejection:', reason?.message || reason);
+  });
 } catch (error) {
   console.error(error.message);
   process.exit(1);

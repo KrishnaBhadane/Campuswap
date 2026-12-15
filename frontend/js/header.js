@@ -1,6 +1,21 @@
 import { logout as logoutUser } from './auth.js';
 import { textRoll } from './textRoll.js';
 
+const prefetchedPages = new Set();
+function prefetchPage(href) {
+  if (!href || navigator.connection?.saveData) return;
+  try {
+    const url = new URL(href, location.origin);
+    if (url.origin !== location.origin || url.pathname === location.pathname || prefetchedPages.has(url.pathname)) return;
+    prefetchedPages.add(url.pathname);
+    const link = document.createElement('link');
+    link.rel = 'prefetch';
+    link.as = 'document';
+    link.href = url.pathname;
+    document.head.append(link);
+  } catch {}
+}
+
 async function openSupport() {
   const { openSupportDialog } = await import('./support.js');
   openSupportDialog();
@@ -26,7 +41,9 @@ export function renderHeader(user) {
   input.placeholder = 'Search your campus'; input.setAttribute('aria-label', 'Search campus listings'); input.value = new URLSearchParams(location.search).get('q') || '';
   const submit = document.createElement('button'); submit.type = 'submit'; submit.className = 'search-submit'; submit.setAttribute('aria-label', 'Search');
   submit.innerHTML = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>';
-  search.append(input, submit); search.onsubmit = () => { input.value = input.value.trim(); };
+  search.append(input, submit);
+  search.onclick = event => { if (event.target !== submit && !submit.contains(event.target)) input.focus(); };
+  search.onsubmit = () => { input.value = input.value.trim(); };
   const nav = document.createElement('nav'); nav.id = 'account-navigation'; nav.className = 'nav-links'; nav.setAttribute('aria-label', 'Main navigation');
   for (const [label, path] of [['Home', '/index.html'], ['Saved', '/favorites.html'], ['My Listings', '/my-listings.html']]) nav.append(link(label, path, 'nav-item'));
   nav.append(link('Sell', '/sell.html', 'nav-item sell-btn'));
@@ -60,7 +77,10 @@ export function renderHeader(user) {
   header.onfocusout = event => { if (!header.contains(event.relatedTarget)) { closeMenu(); } else if (!account.contains(event.relatedTarget)) closeAccount(); };
   nav.onclick = event => { if (event.target.closest('a')) closeMenu(); };
   header.replaceChildren(brand, search, link('Sell', '/sell.html', 'mobile-sell-btn'), toggle, nav);
-  document.addEventListener('click', event => { if (!header.contains(event.target)) closeMenu(); }, { signal: resetHeaderEvents(header) });
+  const warmLink = event => { const a = event.target.closest('a[href]'); if (a) prefetchPage(a.getAttribute('href')); };
+  header.addEventListener('pointerover', warmLink, { passive: true, signal: resetHeaderEvents(header) });
+  header.addEventListener('focusin', warmLink, { signal: header.events.signal });
+  document.addEventListener('click', event => { if (!header.contains(event.target)) closeMenu(); }, { signal: header.events.signal });
   if (user.role === 'student' && new URLSearchParams(location.search).get('contact') === 'admin') openSupport();
   if (user.role === 'student' && !window.__supportListenerAttached) {
     window.__supportListenerAttached = true;

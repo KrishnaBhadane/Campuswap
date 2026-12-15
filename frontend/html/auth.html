@@ -23,12 +23,23 @@
     .box label { display:block; font-size:13px; font-weight:700; color:#555; margin-bottom:5px; }
     .box input, .box select { width:100%; min-height:48px; padding:8px 12px; border:1px solid #dce1e6; border-radius:6px; font-size:14px; background:#fff; color:#17202c; }
     .btn { min-height:48px; background:#f9be06; color:#17202c; padding:12px; border:1px solid #d6a400; border-radius:6px; font-size:16px; font-weight:700; cursor:pointer; }
+    .gooey-svg-defs { position:absolute; width:0; height:0; pointer-events:none; overflow:hidden; }
+    .page-loader-overlay { position:fixed; inset:0; z-index:9999; display:flex; align-items:center; justify-content:center; background:#fff; opacity:1; visibility:visible; transition:opacity .22s ease, visibility .22s ease; font-size:14px; }
+    .page-loader-overlay.is-hidden { opacity:0; visibility:hidden; pointer-events:none; }
+    .gooey-loader { width:12em; height:3em; position:relative; overflow:hidden; border-bottom:8px solid #dce1e6; filter:url(#gooey-loader-filter); contain:layout style paint; transform:translateZ(0); }
+    .gooey-loader::before, .gooey-loader::after { content:''; position:absolute; border-radius:50%; will-change:transform; backface-visibility:hidden; }
+    .gooey-loader::before { width:22em; height:18em; background:#f9be06; left:-2em; bottom:-18em; animation:gooey-loader-wee1 2s linear infinite; }
+    .gooey-loader::after { width:16em; height:12em; background:#fde047; left:-4em; bottom:-12em; animation:gooey-loader-wee2 2s linear infinite .75s; }
+    @keyframes gooey-loader-wee1 { 0% { transform:translate3d(-10em,0,0) rotate(0deg); } 100% { transform:translate3d(7em,0,0) rotate(180deg); } }
+    @keyframes gooey-loader-wee2 { 0% { transform:translate3d(-8em,0,0) rotate(0deg); } 100% { transform:translate3d(8em,0,0) rotate(180deg); } }
   </style>
   <link rel="stylesheet" href="/css/auth.css" media="print" data-defer-style>
   <link rel="stylesheet" href="/css/global.css" media="print" data-defer-style>
   <script defer src="/js/defer-styles.js"></script>
 </head>
 <body>
+  <svg class="gooey-svg-defs" aria-hidden="true" focusable="false"><defs><filter id="gooey-loader-filter" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="5" result="blur"/><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -7" result="goo"/><feComposite in="SourceGraphic" in2="goo" operator="atop"/></filter></defs></svg>
+  <div id="page-loader" class="page-loader-overlay" role="status" aria-label="Loading page"><div class="gooey-loader"></div></div>
 
   <!-- Main Unified Auth Card -->
   <div class="auth-card">
@@ -161,6 +172,7 @@
     <a href="/index.html" class="home-link">&larr; Back to Marketplace</a>
   </div>
 
+  <script type="module" src="/js/page-loader.js"></script>
   <script type="module" src="/js/login.js"></script>
 </body>
 </html>

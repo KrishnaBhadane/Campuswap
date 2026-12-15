@@ -3,7 +3,8 @@ import Report from '../../../database/models/Report.js';
 import Listing from '../../../database/models/Listing.js';
 import User from '../../../database/models/User.js';
 import Campus from '../../../database/models/Campus.js';
-import { del } from '../utils/cache.js';
+import { del, delByPrefix } from '../utils/cache.js';
+import { invalidateAuthUser } from '../middleware/auth.js';
 
 export async function createReport(req, res) {
   const { targetType, targetId, reason, details = '' } = req.body || {};
@@ -18,6 +19,7 @@ export async function createReport(req, res) {
   if (targetType === 'support') {
     try {
       const report = await Report.create({ reporterId: req.user._id, targetType: 'support', reason: reason.trim(), details: details.trim(), campusCode: req.user.campusCode });
+      delByPrefix('admin-dashboard:');
       return res.status(201).json({ success: true, report: { _id: report._id, status: report.status }, message: 'Support message sent to admin' });
     } catch (error) {
       if (error.code === 11000) return res.status(409).json({ message: 'You already have an open support request' });
@@ -50,9 +52,11 @@ export async function createReport(req, res) {
           { $set: { status: 'blocked', autoBlocked: true }, $inc: { authVersion: 1 } }
         );
         del(`blocked-sellers:${target.campusCode}`);
+        invalidateAuthUser(target._id);
       }
     }
 
+    delByPrefix('admin-dashboard:');
     res.status(201).json({ success: true, report: { _id: report._id, status: report.status }, message: 'Report submitted for admin review' });
   } catch (error) {
     if (error.code === 11000) return res.status(409).json({ message: 'You already have an open report for this target' });
@@ -83,5 +87,6 @@ export async function reviewReport(req, res) {
   const report = await Report.findOneAndUpdate({ _id: req.params.id, ...req.campusFilter, status: 'open' },
     { $set: { status, resolutionNote: resolutionNote.trim(), reviewedBy: req.user._id } }, { returnDocument: 'after', runValidators: true }).select('_id status resolutionNote reviewedBy updatedAt');
   if (!report) return res.status(409).json({ message: 'No open report found in this campus. Refresh reports.' });
+  delByPrefix('admin-dashboard:');
   res.json({ success: true, report });
 }

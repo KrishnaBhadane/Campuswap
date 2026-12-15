@@ -36,6 +36,7 @@ const listingSchema = new mongoose.Schema({
 
 listingSchema.index({ campusCode: 1, moderationStatus: 1, deletedAt: 1, status: 1, createdAt: -1 });
 listingSchema.index({ campusCode: 1, moderationStatus: 1, deletedAt: 1, status: 1, category: 1, createdAt: -1 });
+listingSchema.index({ campusCode: 1, moderationStatus: 1, deletedAt: 1, status: 1, title: 1, createdAt: -1 });
 listingSchema.index({ moderationStatus: 1, deletedAt: 1, status: 1, createdAt: -1 });
 listingSchema.index({ sellerId: 1, campusCode: 1, deletedAt: 1, createdAt: -1 });
 listingSchema.index({ sellerId: 1, createdAt: -1 });

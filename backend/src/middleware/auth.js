@@ -1,5 +1,10 @@
 import jwt from 'jsonwebtoken';
 import User from '../../../database/models/User.js';
+import { getOrSet, del } from '../utils/cache.js';
+
+export function invalidateAuthUser(userId) {
+  if (userId) del(`auth-user:${String(userId)}`);
+}
 
 export function cookieOptions() {
   return { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/' };
@@ -46,14 +51,22 @@ function authenticate(allowUnverified) {
       return res.status(401).json({ success: false, message: 'Authentication required' });
     }
 
-    const user = await User.findById(payload.sub);
+    const useCache = !process.env.NODE_TEST_CONTEXT && process.env.DISABLE_AUTH_CACHE !== '1';
+    const loadUser = () =>
+      User.findById(payload.sub)
+        .select('_id name email emailVerified phone college campusCode department year role status verificationStatus verificationAssetId verificationReason authVersion createdAt updatedAt')
+        .lean();
+
+    const user = useCache
+      ? await getOrSet(`auth-user:${payload.sub}`, 15_000, loadUser, Boolean)
+      : await loadUser();
     if (!user || user.status !== 'active' || user.authVersion !== payload.authVersion) {
       return res.status(401).json({ success: false, message: 'Authentication required' });
     }
     if (!allowUnverified && (user.emailVerified !== true || payload.purpose === 'email')) {
       return res.status(403).json({ success: false, code: 'EMAIL_VERIFICATION_REQUIRED', maskedEmail: maskEmail(user.email), message: 'Verify your email before continuing.' });
     }
-    req.user = user;
+    req.user = { ...user, id: String(user._id) };
     next();
   };
 }

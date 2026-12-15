@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="auth-checking">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -12,7 +12,6 @@
     :root { --bg:#fff; --surface:#f8fafb; --text:#17202c; --muted:#586474; --border:#dce1e6; --primary:#f9be06; --danger:#a92121; --space-4:16px; --content-width:1050px; }
     * { margin:0; padding:0; box-sizing:border-box; }
     body { margin:0; color:var(--text); font-family:Arial,sans-serif; line-height:1.5; }
-    html.auth-checking body { visibility:hidden; }
     [hidden] { display:none !important; }
     .header { min-height:74px; background:#fff; border-bottom:1px solid #e7e9ed; padding:16px 3%; }
   </style>
@@ -26,6 +25,7 @@
   <script defer src="/js/defer-styles.js"></script>
 </head>
 <body>
+  <svg class="gooey-svg-defs" aria-hidden="true" focusable="false"><defs><filter id="gooey-loader-filter" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="5" result="blur"/><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -7" result="goo"/><feComposite in="SourceGraphic" in2="goo" operator="atop"/></filter></defs></svg>
 
   <!-- Header -->
   <header class="header"></header>
@@ -40,16 +40,14 @@
     <div id="fav-alert" style="display:none; padding:10px 14px; border-radius:8px; font-size:13px; margin-bottom:16px;" role="alert"></div>
 
     <div id="favorites-grid" class="favorites-grid">
-      <article class="product-card skeleton-card" aria-hidden="true"><div class="skeleton skeleton-img"></div><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line short"></div><div class="skeleton skeleton-btn"></div></article>
-      <article class="product-card skeleton-card" aria-hidden="true"><div class="skeleton skeleton-img"></div><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line short"></div><div class="skeleton skeleton-btn"></div></article>
-      <article class="product-card skeleton-card" aria-hidden="true"><div class="skeleton skeleton-img"></div><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line short"></div><div class="skeleton skeleton-btn"></div></article>
-      <article class="product-card skeleton-card" aria-hidden="true"><div class="skeleton skeleton-img"></div><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line short"></div><div class="skeleton skeleton-btn"></div></article>
+      <div class="gooey-loader-wrap" role="status" aria-label="Loading saved items"><div class="gooey-loader"></div></div>
     </div>
   </main>
 
   <!-- Footer -->
   <footer class="footer"><div class="footer-container"><div class="footer-main"><div class="footer-brand"><span class="footer-logo">CampusSwap</span><p class="footer-tagline">Buy and sell within your campus.</p></div><nav aria-label="Footer"><ul class="footer-links"><li><a href="/index.html">Home</a></li><li><a href="/sell.html">Sell</a></li><li><a href="/favorites.html">Favorites</a></li><li><a href="/privacy.html">Privacy Policy</a></li><li><a href="/terms.html">Terms &amp; Conditions</a></li><li><a href="/profile.html?contact=admin" class="contact-support-link">Contact Admin</a></li></ul></nav></div><p class="footer-bottom">&copy; 2026 CampusSwap</p></div></footer>
 
+  <script type="module" src="/js/page-loader.js"></script>
   <script type="module" src="/js/favorites.js"></script>
 </body>
 </html>
