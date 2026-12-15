@@ -1,5 +1,5 @@
 * { margin:0; padding:0; box-sizing:border-box; }
-.header { background:#fff; border-bottom:1px solid #e7e9ed; padding:16px 3%; }
+.header { position:relative; width:100%; background:#fff; border-bottom:1px solid #e7e9ed; padding:16px 3%; }
 .market-header { display:flex; align-items:center; gap:24px; width:100%; font:14px/1.5 Arial,sans-serif; }
 .market-header .brand { flex-shrink:0; }
 .market-header .logo { height:34px; }

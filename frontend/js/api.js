@@ -144,7 +144,7 @@ export async function api(path, options = {}, redirect = true) {
 
   if (method === 'GET' && !options.body) {
     inflightGets.set(path, run);
-    run.finally(() => inflightGets.delete(path));
+    run.finally(() => inflightGets.delete(path)).catch(() => {});
   }
   return run;
 }

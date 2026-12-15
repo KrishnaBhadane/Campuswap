@@ -33,12 +33,12 @@
     @keyframes gooey-loader-wee1 { 0% { transform:translate3d(-10em,0,0) rotate(0deg); } 100% { transform:translate3d(7em,0,0) rotate(180deg); } }
     @keyframes gooey-loader-wee2 { 0% { transform:translate3d(-8em,0,0) rotate(0deg); } 100% { transform:translate3d(8em,0,0) rotate(180deg); } }
   </style>
-  <link rel="stylesheet" href="/css/auth.css" media="print" data-defer-style>
-  <link rel="stylesheet" href="/css/global.css" media="print" data-defer-style>
-  <script defer src="/js/defer-styles.js"></script>
+  <link rel="stylesheet" href="/css/auth.css?v=2" media="print" data-defer-style>
+  <link rel="stylesheet" href="/css/global.css?v=2" media="print" data-defer-style>
+  <script defer src="/js/defer-styles.js?v=2"></script>
 </head>
 <body>
-  <svg class="gooey-svg-defs" aria-hidden="true" focusable="false"><defs><filter id="gooey-loader-filter" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="5" result="blur"/><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -7" result="goo"/><feComposite in="SourceGraphic" in2="goo" operator="atop"/></filter></defs></svg>
+  <svg class="gooey-svg-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><filter id="gooey-loader-filter" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="5" result="blur"/><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -7" result="goo"/><feComposite in="SourceGraphic" in2="goo" operator="atop"/></filter></defs></svg>
   <div id="page-loader" class="page-loader-overlay" role="status" aria-label="Loading page"><div class="gooey-loader"></div></div>
 
   <!-- Main Unified Auth Card -->
@@ -172,7 +172,7 @@
     <a href="/index.html" class="home-link">&larr; Back to Marketplace</a>
   </div>
 
-  <script type="module" src="/js/page-loader.js"></script>
-  <script type="module" src="/js/login.js"></script>
+  <script type="module" src="/js/page-loader.js?v=2"></script>
+  <script type="module" src="/js/login.js?v=2"></script>
 </body>
 </html>

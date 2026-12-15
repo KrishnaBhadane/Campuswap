@@ -94,13 +94,19 @@ app.use(express.static(htmlPath, {
   }
 }));
 
-// Serve static assets with a 1-year browser + Edge CDN cache lifetime
+// Serve media assets with a 1-year cache; revalidate unhashed CSS/JS via Edge CDN
 app.use(express.static(frontendPath, {
   index: false,
   setHeaders: (res, filePath) => {
-    if (/\.(css|js|webp|png|jpg|jpeg|svg|ico|avif|woff2?)$/i.test(filePath)) {
+    if (/\.(webp|png|jpg|jpeg|svg|ico|avif|woff2?)$/i.test(filePath)) {
       res.set({
         'Cache-Control': 'public, max-age=31536000',
+        'CDN-Cache-Control': 'public, s-maxage=31536000',
+        'Vercel-CDN-Cache-Control': 'public, s-maxage=31536000'
+      });
+    } else if (/\.(css|js)$/i.test(filePath)) {
+      res.set({
+        'Cache-Control': 'public, max-age=0, must-revalidate',
         'CDN-Cache-Control': 'public, s-maxage=31536000',
         'Vercel-CDN-Cache-Control': 'public, s-maxage=31536000'
       });

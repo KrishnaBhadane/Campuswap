@@ -15,16 +15,17 @@
     body { margin:0; color:var(--text); font-family:Arial,sans-serif; line-height:1.5; }
     [hidden] { display:none !important; }
     .header { min-height:74px; background:#fff; border-bottom:1px solid #e7e9ed; padding:16px 3%; }
+    .gooey-svg-defs { position:absolute; width:0; height:0; pointer-events:none; overflow:hidden; }
   </style>
-  <link rel="stylesheet" href="/css/header.css">
-  <link rel="stylesheet" href="/css/logo_name.css">
-  <link rel="stylesheet" href="/css/admin.css">
-  <link rel="stylesheet" href="/css/global.css">
+  <link rel="stylesheet" href="/css/header.css?v=2">
+  <link rel="stylesheet" href="/css/logo_name.css?v=2">
+  <link rel="stylesheet" href="/css/admin.css?v=2">
+  <link rel="stylesheet" href="/css/global.css?v=2">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lobster+Two:wght@700&display=swap" media="print" data-defer-style>
-  <script defer src="/js/defer-styles.js"></script>
+  <script defer src="/js/defer-styles.js?v=2"></script>
 </head>
 <body>
-  <svg class="gooey-svg-defs" aria-hidden="true" focusable="false"><defs><filter id="gooey-loader-filter" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="5" result="blur"/><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -7" result="goo"/><feComposite in="SourceGraphic" in2="goo" operator="atop"/></filter></defs></svg>
+  <svg class="gooey-svg-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><filter id="gooey-loader-filter" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="5" result="blur"/><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -7" result="goo"/><feComposite in="SourceGraphic" in2="goo" operator="atop"/></filter></defs></svg>
   <header class="header"><a class="brand" href="/admin.html"><picture><source srcset="/assets/logo.webp" type="image/webp"><img class="logo" src="/assets/logo.png" alt="" width="128" height="124"></picture><span class="logo-name">Campuswap</span></a><span>Admin Panel</span></header>
   <p id="message" role="status" aria-live="polite">Checking admin access…</p>
   <main id="dashboard" hidden>
@@ -38,7 +39,7 @@
     <nav id="pagination" class="pagination" aria-label="Pages" hidden><button type="button" id="previous">Previous</button><span id="page-label"></span><button type="button" id="next">Next</button></nav>
   </main>
   <dialog id="detail"><div class="section-heading"><h2 id="detail-title"></h2><button id="close-detail" type="button" aria-label="Close details dialog">Close</button></div><div id="detail-body"></div></dialog>
-  <script type="module" src="/js/page-loader.js"></script>
-  <script type="module" src="/js/admin/admin.js"></script>
+  <script type="module" src="/js/page-loader.js?v=2"></script>
+  <script type="module" src="/js/admin/admin.js?v=2"></script>
 </body>
 </html>
